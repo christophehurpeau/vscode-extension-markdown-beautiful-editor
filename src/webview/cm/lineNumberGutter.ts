@@ -37,6 +37,7 @@
  * the full-document work a `StateField` would reintroduce.
  */
 import { StateEffect, StateField, type EditorState, type Extension, type Transaction } from '@codemirror/state';
+import { syntaxTree } from '@codemirror/language';
 import { EditorView, GutterMarker, gutter } from '@codemirror/view';
 import { buildMarkdownDecorations } from './decorations';
 import type { LineChangeKind } from '../editor/diff';
@@ -168,12 +169,12 @@ export function markdownLineNumbers(): Extension {
                 const changeClass = changeKind ? changeGutterClass[changeKind] : '';
                 return new LineNumberMarker(number, lineStrutClass(view.state, line.from, line.to), changeClass);
             },
-            // The default recheck already covers doc/viewport changes;
-            // this adds the one CM6 can't see on its own -- a fresh change
-            // map arriving from the debounced recompute with the document
-            // otherwise untouched (e.g. a new git HEAD after a commit).
+            // The default recheck covers doc/viewport changes only. A fresh
+            // change map (new git HEAD after a commit) or a background parse
+            // reaching new lines both arrive with the document untouched.
             lineMarkerChange: (update) =>
-                update.startState.field(lineChangeMarkersField) !== update.state.field(lineChangeMarkersField),
+                update.startState.field(lineChangeMarkersField) !== update.state.field(lineChangeMarkersField) ||
+                syntaxTree(update.startState) !== syntaxTree(update.state),
             initialSpacer(view) {
                 return new LineNumberMarker(maxLineNumber(view.state.doc.lines), '', '');
             },

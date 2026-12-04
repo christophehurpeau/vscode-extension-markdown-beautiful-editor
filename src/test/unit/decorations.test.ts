@@ -3,7 +3,8 @@ import { EditorState } from '@codemirror/state';
 import type { DecorationSet } from '@codemirror/view';
 import { commonmarkLanguage, markdown } from '@codemirror/lang-markdown';
 import { GFM } from '@lezer/markdown';
-import { buildMarkdownDecorations } from '../../webview/cm/decorations';
+import { ensureSyntaxTree } from '@codemirror/language';
+import { buildMarkdownDecorations, decorationsOutdated } from '../../webview/cm/decorations';
 import { mathExtension } from '../../webview/cm/lang/math';
 import { markdownExtensions } from '../../webview/cm/lang/registry';
 
@@ -584,5 +585,31 @@ describe('cm/decorations: buildMarkdownDecorations (WP-H)', () => {
             { from: 0, to: 1, class: 'md-syntax' },
             { from: 2, to: 3, class: 'md-syntax' },
         ]);
+    });
+});
+
+describe('cm/decorations: decorationsOutdated', () => {
+    const idle = { docChanged: false, viewportChanged: false };
+
+    it('is true when a background parse extends the tree without touching the document', () => {
+        const startState = stateFor('Paragraph with enough text to fill the line.\n\n'.repeat(200) + '## Tail');
+        const tailHeading = startState.doc.line(startState.doc.lines);
+        const tailHasHeading = (state: EditorState): boolean =>
+            tuples(buildMarkdownDecorations(state, [tailHeading]).lineDecorations).some((t) =>
+                t.class.includes('md-heading')
+            );
+        assert.strictEqual(tailHasHeading(startState), false);
+
+        ensureSyntaxTree(startState, startState.doc.length, 5000);
+        const state = startState.update({}).state;
+
+        assert.strictEqual(decorationsOutdated({ ...idle, startState, state }), true);
+        assert.strictEqual(tailHasHeading(state), true);
+    });
+
+    it('is false when neither the document, the viewport nor the tree changed', () => {
+        const startState = stateFor('# Title\n\nBody');
+        const state = startState.update({ selection: { anchor: 3 } }).state;
+        assert.strictEqual(decorationsOutdated({ ...idle, startState, state }), false);
     });
 });

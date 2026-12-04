@@ -482,6 +482,21 @@ const emptyDecorationSets: MarkdownDecorationSets = {
     syntaxDecorations: Decoration.none,
 };
 
+export interface DecorationInputs {
+    docChanged: boolean;
+    viewportChanged: boolean;
+    startState: EditorState;
+    state: EditorState;
+}
+
+/** Lezer parses only up to the viewport within a time budget, then finishes
+ *  in the background and delivers the rest in a transaction that changes
+ *  neither the document nor the viewport: without the tree check, everything
+ *  past the first parse budget stays unstyled until the next edit or scroll. */
+export function decorationsOutdated(update: DecorationInputs): boolean {
+    return update.docChanged || update.viewportChanged || syntaxTree(update.startState) !== syntaxTree(update.state);
+}
+
 /** CodeMirror deactivates a `ViewPlugin` whose `update` throws, and this one
  *  owns every `md-*` class in the document — one bad range on one construct
  *  scrolled into view and the whole editor goes unstyled until reload, with
@@ -515,7 +530,7 @@ class MarkdownDecorationsPlugin implements PluginValue, MarkdownDecorationSets {
     }
 
     update(update: ViewUpdate): void {
-        if (!update.docChanged && !update.viewportChanged) {
+        if (!decorationsOutdated(update)) {
             return;
         }
         const built = buildOrKeep(
