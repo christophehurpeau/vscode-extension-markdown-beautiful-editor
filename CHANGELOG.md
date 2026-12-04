@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.4.7](https://github.com/christophehurpeau/vscode-extension-markdown-beautiful-editor/compare/v0.4.6...v0.4.7) (2026-12-04)
+
+### Bug Fixes
+
+* restyle lines reached by the background parse
+
 ## [0.4.6](https://github.com/christophehurpeau/vscode-extension-markdown-beautiful-editor/compare/v0.4.5...v0.4.6) (2026-10-16)
 
 ### Bug Fixes
