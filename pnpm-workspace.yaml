@@ -2,3 +2,7 @@ allowBuilds:
   '@vscode/vsce-sign': true
   esbuild: true
   keytar: false
+minimumReleaseAgeExclude:
+  - '@pob/root@29.0.0'
+  - '@pob/version@9.0.0'
+  - pob-dependencies@29.0.0
