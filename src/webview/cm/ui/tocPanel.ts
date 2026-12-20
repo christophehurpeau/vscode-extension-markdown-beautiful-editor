@@ -17,11 +17,14 @@
  * follows the same shape as `main.ts`'s own `scrollToAnchorInEditor`
  * (dispatch a selection + `EditorView.scrollIntoView`).
  */
-import { EditorView } from '@codemirror/view';
-import { extractHeadingsFromMarkdown, findHeadingLineIndex } from '../../toc';
+import { EditorView } from "@codemirror/view";
+import {
+  extractHeadingsFromMarkdown,
+  findHeadingLineIndex,
+} from "../../toc.ts";
 
 export interface TocPanelController {
-    destroy(): void;
+  destroy: () => void;
 }
 
 /** Matches the old rect-based scroll spy's 100px tolerance: a heading is
@@ -43,32 +46,35 @@ const SCROLL_SPY_OFFSET_PX = 100;
  * *decision* purely over line numbers instead, leaving the height/DOM lookup
  * to `topLineNumber`.
  */
-export function findActiveHeadingIndex(headingLineNumbers: readonly number[], topLineNumber: number): number {
-    let active = -1;
-    for (let i = 0; i < headingLineNumbers.length; i++) {
-        if (headingLineNumbers[i] <= topLineNumber) {
-            active = i;
-        } else {
-            break;
-        }
+export function findActiveHeadingIndex(
+  headingLineNumbers: readonly number[],
+  topLineNumber: number,
+): number {
+  let active = -1;
+  for (const [i, lineNumber] of headingLineNumbers.entries()) {
+    if (lineNumber <= topLineNumber) {
+      active = i;
+    } else {
+      break;
     }
-    return active;
+  }
+  return active;
 }
 
 /** 1-based line number of each TOC heading, in document order. A thin
  *  composition of `toc.ts`'s already-tested heading lookup rather than a
  *  second heading-detection implementation. */
 function headingLineNumbers(docText: string): number[] {
-    const headings = extractHeadingsFromMarkdown(docText);
-    const lineTexts = docText.split('\n');
-    const lines: number[] = [];
-    for (let i = 0; i < headings.length; i++) {
-        const lineIndex = findHeadingLineIndex(lineTexts, i);
-        if (lineIndex !== null) {
-            lines.push(lineIndex + 1);
-        }
+  const headings = extractHeadingsFromMarkdown(docText);
+  const lineTexts = docText.split("\n");
+  const lines: number[] = [];
+  for (let i = 0; i < headings.length; i++) {
+    const lineIndex = findHeadingLineIndex(lineTexts, i);
+    if (lineIndex !== null) {
+      lines.push(lineIndex + 1);
     }
-    return lines;
+  }
+  return lines;
 }
 
 /** The document line number CM6 considers "at the top" of the viewport, a
@@ -78,80 +84,91 @@ function headingLineNumbers(docText: string): number[] {
  *  directly instead of measuring real DOM nodes that may not exist for an
  *  off-screen line. */
 function topLineNumber(view: EditorView): number {
-    const height = Math.min(
-        Math.max(0, view.scrollDOM.scrollTop + SCROLL_SPY_OFFSET_PX),
-        Math.max(0, view.contentHeight - 1)
-    );
-    return view.state.doc.lineAt(view.lineBlockAtHeight(height).from).number;
+  const height = Math.min(
+    Math.max(0, view.scrollDOM.scrollTop + SCROLL_SPY_OFFSET_PX),
+    Math.max(0, view.contentHeight - 1),
+  );
+  return view.state.doc.lineAt(view.lineBlockAtHeight(height).from).number;
 }
 
 function setActiveTocLink(tocEl: HTMLElement, activeIndex: number): void {
-    tocEl.querySelectorAll<HTMLElement>('.toc-link').forEach((link, i) => {
-        const isActive = i === activeIndex;
-        const wasActive = link.classList.contains('active');
-        link.classList.toggle('active', isActive);
-        if (isActive && !wasActive) {
-            link.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-    });
+  tocEl.querySelectorAll<HTMLElement>(".toc-link").forEach((link, i) => {
+    const isActive = i === activeIndex;
+    const wasActive = link.classList.contains("active");
+    link.classList.toggle("active", isActive);
+    if (isActive && !wasActive) {
+      link.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  });
 }
 
 function scrollToHeadingIndex(view: EditorView, index: number): void {
-    const lineIndex = findHeadingLineIndex(view.state.doc.toString().split('\n'), index);
-    if (lineIndex === null) {
-        return;
-    }
-    const line = view.state.doc.line(lineIndex + 1);
-    // Double rAF: same reasoning as `main.ts`'s `scrollToAnchorInEditor` --
-    // the panel may not be laid out yet if this editor was just revealed.
-    requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-            view.dispatch({
-                selection: { anchor: line.from },
-                effects: EditorView.scrollIntoView(line.from, { y: 'start' }),
-            });
-            view.focus();
-        })
-    );
+  const lineIndex = findHeadingLineIndex(
+    view.state.doc.toString().split("\n"),
+    index,
+  );
+  if (lineIndex === null) {
+    return;
+  }
+  const line = view.state.doc.line(lineIndex + 1);
+  // Double rAF: same reasoning as `main.ts`'s `scrollToAnchorInEditor` --
+  // the panel may not be laid out yet if this editor was just revealed.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      view.dispatch({
+        selection: { anchor: line.from },
+        effects: EditorView.scrollIntoView(line.from, { y: "start" }),
+      });
+      view.focus();
+    }),
+  );
 }
 
-export function initTocPanel(view: EditorView, tocEl: HTMLElement): TocPanelController {
-    // Delegated on the container rather than the individual `.toc-link`
-    // elements: `toc.ts`'s `updateToc()` rebuilds `tocEl`'s entire innerHTML
-    // (including a fresh set of the dead click handlers described in this
-    // file's header) on every doc change, which would tear down per-element
-    // listeners attached directly to them.
-    const onClick = (event: MouseEvent): void => {
-        const link = (event.target as HTMLElement).closest('.toc-link') as HTMLElement | null;
-        if (!link) {
-            return;
-        }
-        event.preventDefault();
-        const index = Number.parseInt(link.dataset.headingIndex ?? '', 10);
-        if (!Number.isNaN(index)) {
-            scrollToHeadingIndex(view, index);
-        }
-    };
-    tocEl.addEventListener('click', onClick);
+export function initTocPanel(
+  view: EditorView,
+  tocEl: HTMLElement,
+): TocPanelController {
+  // Delegated on the container rather than the individual `.toc-link`
+  // elements: `toc.ts`'s `updateToc()` rebuilds `tocEl`'s entire innerHTML
+  // (including a fresh set of the dead click handlers described in this
+  // file's header) on every doc change, which would tear down per-element
+  // listeners attached directly to them.
+  const onClick = (event: MouseEvent): void => {
+    const link = (event.target as HTMLElement).closest<HTMLElement>(
+      ".toc-link",
+    );
+    if (!link) {
+      return;
+    }
+    event.preventDefault();
+    const index = Number.parseInt(link.dataset.headingIndex ?? "", 10);
+    if (!Number.isNaN(index)) {
+      scrollToHeadingIndex(view, index);
+    }
+  };
+  tocEl.addEventListener("click", onClick);
 
-    let ticking = false;
-    const onScroll = (): void => {
-        if (ticking) {
-            return;
-        }
-        ticking = true;
-        requestAnimationFrame(() => {
-            const active = findActiveHeadingIndex(headingLineNumbers(view.state.doc.toString()), topLineNumber(view));
-            setActiveTocLink(tocEl, active);
-            ticking = false;
-        });
-    };
-    view.scrollDOM.addEventListener('scroll', onScroll);
+  let ticking = false;
+  const onScroll = (): void => {
+    if (ticking) {
+      return;
+    }
+    ticking = true;
+    requestAnimationFrame(() => {
+      const active = findActiveHeadingIndex(
+        headingLineNumbers(view.state.doc.toString()),
+        topLineNumber(view),
+      );
+      setActiveTocLink(tocEl, active);
+      ticking = false;
+    });
+  };
+  view.scrollDOM.addEventListener("scroll", onScroll);
 
-    return {
-        destroy() {
-            tocEl.removeEventListener('click', onClick);
-            view.scrollDOM.removeEventListener('scroll', onScroll);
-        },
-    };
+  return {
+    destroy() {
+      tocEl.removeEventListener("click", onClick);
+      view.scrollDOM.removeEventListener("scroll", onScroll);
+    },
+  };
 }

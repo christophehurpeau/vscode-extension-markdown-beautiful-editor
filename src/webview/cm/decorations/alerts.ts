@@ -12,41 +12,58 @@
  * extents (first/last line, total) from the `Blockquote` node's own
  * `from`/`to` and delegates the per-line class decision to it.
  */
-import type { SyntaxNodeRef } from '@lezer/common';
-import type { EditorState } from '@codemirror/state';
-import { alertHeaderRanges, alertLineClasses, parseAlertHeader } from '../../../shared/alerts';
+import type { EditorState } from "@codemirror/state";
+import type { SyntaxNodeRef } from "@lezer/common";
+import {
+  alertHeaderRanges,
+  alertLineClasses,
+  parseAlertHeader,
+} from "../../../shared/alerts.ts";
 
 export interface AlertLineClasses {
-    /** 1-based line number, matching `@codemirror/state`'s `Line.number`. */
-    line: number;
-    classes: readonly string[];
+  /** 1-based line number, matching `@codemirror/state`'s `Line.number`. */
+  line: number;
+  classes: readonly string[];
 }
 
-export function alertLineClassesForBlockquote(state: EditorState, blockquote: SyntaxNodeRef): AlertLineClasses[] {
-    const firstLine = state.doc.lineAt(blockquote.from);
-    const type = parseAlertHeader(firstLine.text);
-    if (!type) {
-        return [];
-    }
+export function alertLineClassesForBlockquote(
+  state: EditorState,
+  blockquote: SyntaxNodeRef,
+): AlertLineClasses[] {
+  const firstLine = state.doc.lineAt(blockquote.from);
+  const type = parseAlertHeader(firstLine.text);
+  if (!type) {
+    return [];
+  }
 
-    const lastLine = state.doc.lineAt(Math.max(blockquote.from, blockquote.to - 1));
-    const total = lastLine.number - firstLine.number + 1;
+  const lastLine = state.doc.lineAt(
+    Math.max(blockquote.from, blockquote.to - 1),
+  );
+  const total = lastLine.number - firstLine.number + 1;
 
-    const result: AlertLineClasses[] = [];
-    for (let lineNumber = firstLine.number; lineNumber <= lastLine.number; lineNumber++) {
-        result.push({
-            line: lineNumber,
-            classes: alertLineClasses({ index: lineNumber - firstLine.number, total, type }).split(' '),
-        });
-    }
-    return result;
+  const result: AlertLineClasses[] = [];
+  for (
+    let lineNumber = firstLine.number;
+    lineNumber <= lastLine.number;
+    lineNumber++
+  ) {
+    result.push({
+      line: lineNumber,
+      classes: alertLineClasses({
+        index: lineNumber - firstLine.number,
+        total,
+        type,
+      }).split(" "),
+    });
+  }
+  return result;
 }
 
 export interface AlertHeaderMark {
-    from: number;
-    to: number;
-    /** `md-alert-type` for the label, `md-syntax` for the `[!` / `]`. */
-    class: string;
+  from: number;
+  to: number;
+  /** `md-alert-type` for the label, `md-syntax` for the `[!` / `]`. */
+  class: string;
 }
 
 /**
@@ -54,18 +71,25 @@ export interface AlertHeaderMark {
  * Without these the `[!NOTE]` label renders unstyled and the per-type colour
  * rules in `md-alerts.css` never match anything.
  */
-export function alertHeaderMarks(state: EditorState, blockquote: SyntaxNodeRef): AlertHeaderMark[] {
-    const firstLine = state.doc.lineAt(blockquote.from);
-    const ranges = alertHeaderRanges(firstLine.text);
-    if (!ranges) {
-        return [];
-    }
-    return [
-        { from: firstLine.from + ranges.type.from, to: firstLine.from + ranges.type.to, class: 'md-alert-type' },
-        ...ranges.syntax.map((r) => ({
-            from: firstLine.from + r.from,
-            to: firstLine.from + r.to,
-            class: 'md-syntax',
-        })),
-    ];
+export function alertHeaderMarks(
+  state: EditorState,
+  blockquote: SyntaxNodeRef,
+): AlertHeaderMark[] {
+  const firstLine = state.doc.lineAt(blockquote.from);
+  const ranges = alertHeaderRanges(firstLine.text);
+  if (!ranges) {
+    return [];
+  }
+  return [
+    {
+      from: firstLine.from + ranges.type.from,
+      to: firstLine.from + ranges.type.to,
+      class: "md-alert-type",
+    },
+    ...ranges.syntax.map((r) => ({
+      from: firstLine.from + r.from,
+      to: firstLine.from + r.to,
+      class: "md-syntax",
+    })),
+  ];
 }

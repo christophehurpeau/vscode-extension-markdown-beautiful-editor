@@ -1,7 +1,11 @@
-import * as assert from 'assert';
-import * as fs from 'fs';
-import * as path from 'path';
-import { diffPanelViewType, markdownEditorViewType } from '../../shared/viewTypes';
+import * as assert from "node:assert";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { describe, it } from "vitest";
+import {
+  diffPanelViewType,
+  markdownEditorViewType,
+} from "../../shared/viewTypes.ts";
 
 /**
  * Guards a manifest coupling no other test can see: the diff panel's
@@ -12,32 +16,39 @@ import { diffPanelViewType, markdownEditorViewType } from '../../shared/viewType
  */
 
 interface Manifest {
-    activationEvents?: string[];
-    contributes?: { customEditors?: { viewType: string }[] };
+  activationEvents?: string[];
+  contributes?: { customEditors?: { viewType: string }[] };
 }
 
-const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../package.json'), 'utf8')) as Manifest;
+const manifest = JSON.parse(
+  fs.readFileSync(
+    path.resolve(import.meta.dirname, "../../../package.json"),
+    "utf8",
+  ),
+) as Manifest;
 
-describe('package.json activation events', () => {
-    it('activates the extension to restore a diff panel', () => {
-        assert.ok(
-            manifest.activationEvents?.includes(`onWebviewPanel:${diffPanelViewType}`),
-            `activationEvents must contain onWebviewPanel:${diffPanelViewType}`
-        );
-    });
+describe("package.json activation events", () => {
+  it("activates the extension to restore a diff panel", () => {
+    assert.ok(
+      manifest.activationEvents?.includes(
+        `onWebviewPanel:${diffPanelViewType}`,
+      ),
+      `activationEvents must contain onWebviewPanel:${diffPanelViewType}`,
+    );
+  });
 
-    // The experimental `replaceTextEditors` setting acts on markdown text
-    // editors, which open without this extension being asked for otherwise.
-    it('activates the extension when a markdown text editor opens', () => {
-        assert.ok(manifest.activationEvents?.includes('onLanguage:markdown'));
-    });
+  // The experimental `replaceTextEditors` setting acts on markdown text
+  // editors, which open without this extension being asked for otherwise.
+  it("activates the extension when a markdown text editor opens", () => {
+    assert.ok(manifest.activationEvents?.includes("onLanguage:markdown"));
+  });
 });
 
-describe('package.json custom editor', () => {
-    it('registers the view type the code opens', () => {
-        assert.deepStrictEqual(
-            manifest.contributes?.customEditors?.map((editor) => editor.viewType),
-            [markdownEditorViewType]
-        );
-    });
+describe("package.json custom editor", () => {
+  it("registers the view type the code opens", () => {
+    assert.deepStrictEqual(
+      manifest.contributes?.customEditors?.map((editor) => editor.viewType),
+      [markdownEditorViewType],
+    );
+  });
 });

@@ -8,7 +8,8 @@
  * `resolveLocalPath`, keeping this module DOM/`vscode`-free and unit-testable.
  */
 
-const IMAGE_MARKDOWN_PATTERN = /!\[([^\]]*)\]\(([^)\s'"]+)(\s+['"][^'"]*['"])?\)/g;
+const IMAGE_MARKDOWN_PATTERN =
+  /!\[([^\]]*)\]\(([^)\s'"]+)(\s+['"][^'"]*['"])?\)/g;
 
 /**
  * Rewrite local image paths in `markdown` via `resolveLocalPath`. Remote
@@ -20,20 +21,31 @@ const IMAGE_MARKDOWN_PATTERN = /!\[([^\]]*)\]\(([^)\s'"]+)(\s+['"][^'"]*['"])?\)
  * `resolveLocalPath` returning `null` (e.g. the URI resolution throws) leaves
  * that image's markdown unchanged, matching the original try/catch fallback.
  */
-export function rewriteImagePaths(markdown: string, resolveLocalPath: (imagePath: string) => string | null): string {
-    return markdown.replace(IMAGE_MARKDOWN_PATTERN, (match, alt, imagePath, title = '') => {
-        // Skip URLs (http, https, data URIs)
-        if (/^(https?:|data:)/i.test(imagePath)) {
-            return match;
-        }
-        // Skip already-converted webview URIs
-        if (imagePath.startsWith('vscode-webview://')) {
-            return match;
-        }
-        const resolved = resolveLocalPath(imagePath);
-        if (resolved === null) {
-            return match;
-        }
-        return `![${alt}](${resolved}${title})`;
-    });
+export function rewriteImagePaths(
+  markdown: string,
+  resolveLocalPath: (imagePath: string) => string | null,
+): string {
+  return markdown.replace(
+    IMAGE_MARKDOWN_PATTERN,
+    (
+      match: string,
+      alt: string,
+      imagePath: string,
+      title: string | undefined = "",
+    ) => {
+      // Skip URLs (http, https, data URIs)
+      if (/^(?:https?:|data:)/i.test(imagePath)) {
+        return match;
+      }
+      // Skip already-converted webview URIs
+      if (imagePath.startsWith("vscode-webview://")) {
+        return match;
+      }
+      const resolved = resolveLocalPath(imagePath);
+      if (resolved === null) {
+        return match;
+      }
+      return `![${alt}](${resolved}${title})`;
+    },
+  );
 }

@@ -36,39 +36,50 @@
  * lines — matching `decorations.ts`'s own viewport-scoped cost profile, not
  * the full-document work a `StateField` would reintroduce.
  */
-import { StateEffect, StateField, type EditorState, type Extension, type Transaction } from '@codemirror/state';
-import { syntaxTree } from '@codemirror/language';
-import { EditorView, GutterMarker, gutter } from '@codemirror/view';
-import { buildMarkdownDecorations } from './decorations';
-import type { LineChangeKind } from '../editor/diff';
+import { syntaxTree } from "@codemirror/language";
+import {
+  type EditorState,
+  type Extension,
+  StateEffect,
+  StateField,
+  type Transaction,
+} from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
+import { GutterMarker, gutter } from "@codemirror/view";
+import type { LineChangeKind } from "../editor/diff.ts";
+import { buildMarkdownDecorations } from "./decorations.ts";
 
 /** The `md-*` classes to mirror onto a line's `.cm-gutterElement`: exactly
  *  the line decorations `decorations.ts` paints on the corresponding
  *  `.cm-line`, which are the only ones that can affect its box metrics.
  *  Pure over a state + line range, so it is unit-testable without an
  *  `EditorView` (see `src/test/unit/lineNumberGutter.test.ts`). */
-export function lineStrutClass(state: EditorState, from: number, to: number): string {
-    const classes = new Set<string>();
+export function lineStrutClass(
+  state: EditorState,
+  from: number,
+  to: number,
+): string {
+  const classes = new Set<string>();
 
-    // Source of truth: the line decorations the content layer actually paints.
-    // An earlier version walked the syntax tree here and consulted
-    // `nodeClassMap.ts` directly, which silently missed every class that
-    // `decorations.ts` *synthesizes* rather than reads from the flat table --
-    // `alert-first`, `blockquote-first`, `md-code-block-first` and the alert
-    // family. Those carry extra `padding-top`, so the gutter number drifted on
-    // exactly the lines where alignment is most visible. Reading the built
-    // decorations instead makes drift structurally impossible.
-    const { lineDecorations } = buildMarkdownDecorations(state, [{ from, to }]);
-    lineDecorations.between(from, to, (_from, _to, value) => {
-        const cls = value.spec.class as string | undefined;
-        for (const name of cls?.split(' ') ?? []) {
-            if (name) {
-                classes.add(name);
-            }
-        }
-    });
+  // Source of truth: the line decorations the content layer actually paints.
+  // An earlier version walked the syntax tree here and consulted
+  // `nodeClassMap.ts` directly, which silently missed every class that
+  // `decorations.ts` *synthesizes* rather than reads from the flat table --
+  // `alert-first`, `blockquote-first`, `md-code-block-first` and the alert
+  // family. Those carry extra `padding-top`, so the gutter number drifted on
+  // exactly the lines where alignment is most visible. Reading the built
+  // decorations instead makes drift structurally impossible.
+  const { lineDecorations } = buildMarkdownDecorations(state, [{ from, to }]);
+  lineDecorations.between(from, to, (_from, _to, value) => {
+    const { class: cls } = value.spec as { class?: string };
+    for (const name of cls?.split(" ") ?? []) {
+      if (name) {
+        classes.add(name);
+      }
+    }
+  });
 
-    return [...classes].join(' ');
+  return [...classes].join(" ");
 }
 
 /**
@@ -83,26 +94,32 @@ export function lineStrutClass(state: EditorState, from: number, to: number): st
  * map so `lineMarker`/`lineMarkerChange` below can read and react to it
  * without threading extra state through `EditorView`.
  */
-export const setLineChangeMarkers = StateEffect.define<Map<number, LineChangeKind>>();
+export const setLineChangeMarkers =
+  StateEffect.define<Map<number, LineChangeKind>>();
 
-const emptyLineChangeMarkers: Map<number, LineChangeKind> = new Map();
+const emptyLineChangeMarkers = new Map<number, LineChangeKind>();
 
-export const lineChangeMarkersField = StateField.define<Map<number, LineChangeKind>>({
-    create: () => emptyLineChangeMarkers,
-    update(value, tr: Transaction) {
-        for (const effect of tr.effects) {
-            if (effect.is(setLineChangeMarkers)) {
-                return effect.value;
-            }
-        }
-        return value;
-    },
+export const lineChangeMarkersField = StateField.define<
+  Map<number, LineChangeKind>
+>({
+  create: () => emptyLineChangeMarkers,
+  update(value, tr: Transaction) {
+    for (const effect of tr.effects) {
+      if (effect.is(setLineChangeMarkers)) {
+        return effect.value;
+      }
+    }
+    return value;
+  },
 });
 
 /** Dispatches a freshly computed change-marker map into `view`. The only
  *  intended caller is `main.ts`'s debounced recompute. */
-export function dispatchLineChangeMarkers(view: EditorView, markers: Map<number, LineChangeKind>): void {
-    view.dispatch({ effects: setLineChangeMarkers.of(markers) });
+export function dispatchLineChangeMarkers(
+  view: EditorView,
+  markers: Map<number, LineChangeKind>,
+): void {
+  view.dispatch({ effects: setLineChangeMarkers.of(markers) });
 }
 
 /** `LineChangeKind` -> the class painted on that line's `.cm-gutterElement`.
@@ -111,46 +128,49 @@ export function dispatchLineChangeMarkers(view: EditorView, markers: Map<number,
  *  classes) -- this is a gutter-only indicator, the same way VS Code's own
  *  change gutter never paints the text line. */
 const changeGutterClass: Record<LineChangeKind, string> = {
-    added: 'cm-changed-added',
-    modified: 'cm-changed-modified',
-    removed: 'cm-changed-removed',
+  added: "cm-changed-added",
+  modified: "cm-changed-modified",
+  removed: "cm-changed-removed",
 };
 
 class LineNumberMarker extends GutterMarker {
-    constructor(
-        readonly number: number,
-        readonly strutClass: string,
-        readonly changeClass: string
-    ) {
-        super();
-        this.elementClass = [strutClass, changeClass].filter(Boolean).join(' ');
-    }
+  readonly number: number;
+  readonly strutClass: string;
+  readonly changeClass: string;
 
-    eq(other: LineNumberMarker): boolean {
-        return (
-            this.number === other.number &&
-            this.strutClass === other.strutClass &&
-            this.changeClass === other.changeClass
-        );
-    }
+  constructor(number: number, strutClass: string, changeClass: string) {
+    super();
+    this.number = number;
+    this.strutClass = strutClass;
+    this.changeClass = changeClass;
+    this.elementClass = [strutClass, changeClass].filter(Boolean).join(" ");
+  }
 
-    toDOM(): HTMLElement {
-        const digits = document.createElement('span');
-        digits.className = 'cm-lineNumberDigits';
-        digits.textContent = String(this.number);
-        return digits;
-    }
+  override eq(other: LineNumberMarker): boolean {
+    return (
+      this.number === other.number &&
+      this.strutClass === other.strutClass &&
+      this.changeClass === other.changeClass
+    );
+  }
+
+  override toDOM(): HTMLElement {
+    const digits = document.createElement("span");
+    digits.className = "cm-lineNumberDigits";
+    digits.textContent = String(this.number);
+    return digits;
+  }
 }
 
 /** Same growth rule `@codemirror/view`'s `lineNumbers()` uses to size the
  *  gutter's reserved-width spacer: the largest number that fits in as many
  *  digits as the document's own last line number. */
 function maxLineNumber(lines: number): number {
-    let last = 9;
-    while (last < lines) {
-        last = last * 10 + 9;
-    }
-    return last;
+  let last = 9;
+  while (last < lines) {
+    last = last * 10 + 9;
+  }
+  return last;
 }
 
 /** Line-number gutter extension. See this file's header for why it exists
@@ -159,29 +179,40 @@ function maxLineNumber(lines: number): number {
  *  it separately in `extensions.ts`, which is frozen) so this file stays the
  *  single place that owns both the field and the marker it feeds. */
 export function markdownLineNumbers(): Extension {
-    return [
-        lineChangeMarkersField,
-        gutter({
-            class: 'cm-lineNumbers',
-            lineMarker(view, line) {
-                const number = view.state.doc.lineAt(line.from).number;
-                const changeKind = view.state.field(lineChangeMarkersField).get(number);
-                const changeClass = changeKind ? changeGutterClass[changeKind] : '';
-                return new LineNumberMarker(number, lineStrutClass(view.state, line.from, line.to), changeClass);
-            },
-            // The default recheck covers doc/viewport changes only. A fresh
-            // change map (new git HEAD after a commit) or a background parse
-            // reaching new lines both arrive with the document untouched.
-            lineMarkerChange: (update) =>
-                update.startState.field(lineChangeMarkersField) !== update.state.field(lineChangeMarkersField) ||
-                syntaxTree(update.startState) !== syntaxTree(update.state),
-            initialSpacer(view) {
-                return new LineNumberMarker(maxLineNumber(view.state.doc.lines), '', '');
-            },
-            updateSpacer(spacer, update) {
-                const max = maxLineNumber(update.view.state.doc.lines);
-                return (spacer as LineNumberMarker).number === max ? spacer : new LineNumberMarker(max, '', '');
-            },
-        }),
-    ];
+  return [
+    lineChangeMarkersField,
+    gutter({
+      class: "cm-lineNumbers",
+      lineMarker(view, line) {
+        const number = view.state.doc.lineAt(line.from).number;
+        const changeKind = view.state.field(lineChangeMarkersField).get(number);
+        const changeClass = changeKind ? changeGutterClass[changeKind] : "";
+        return new LineNumberMarker(
+          number,
+          lineStrutClass(view.state, line.from, line.to),
+          changeClass,
+        );
+      },
+      // The default recheck covers doc/viewport changes only. A fresh
+      // change map (new git HEAD after a commit) or a background parse
+      // reaching new lines both arrive with the document untouched.
+      lineMarkerChange: (update) =>
+        update.startState.field(lineChangeMarkersField) !==
+          update.state.field(lineChangeMarkersField) ||
+        syntaxTree(update.startState) !== syntaxTree(update.state),
+      initialSpacer(view) {
+        return new LineNumberMarker(
+          maxLineNumber(view.state.doc.lines),
+          "",
+          "",
+        );
+      },
+      updateSpacer(spacer, update) {
+        const max = maxLineNumber(update.view.state.doc.lines);
+        return (spacer as LineNumberMarker).number === max
+          ? spacer
+          : new LineNumberMarker(max, "", "");
+      },
+    }),
+  ];
 }

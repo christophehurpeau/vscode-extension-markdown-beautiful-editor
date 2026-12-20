@@ -139,7 +139,13 @@
  * `StrongEmphasis` inside `FootnoteDef`, matching the old parser's
  * `styleInline(footnoteDefMatch[2])`.
  */
-import type { BlockContext, BlockParser, InlineContext, Line, MarkdownConfig } from '@lezer/markdown';
+import type {
+  BlockContext,
+  BlockParser,
+  InlineContext,
+  Line,
+  MarkdownConfig,
+} from "@lezer/markdown";
 
 const BRACKET_OPEN = 91; // [
 const BRACKET_CLOSE = 93; // ]
@@ -165,106 +171,112 @@ const FOOTNOTE_DEF_START_RE = /^\[\^[^\]]+\]:/;
  *  could). Returns -1 if there is no closing `]` before the line ends, or if
  *  the id would be empty (old regex requires `[^\]]+`, one or more chars). */
 function findFootnoteLabelEnd(cx: InlineContext, from: number): number {
-    let pos = from;
-    while (pos < cx.end) {
-        const code = cx.char(pos);
-        if (code === NEWLINE) {
-            return -1;
-        }
-        if (code === BRACKET_CLOSE) {
-            return pos > from ? pos : -1;
-        }
-        pos++;
+  let pos = from;
+  while (pos < cx.end) {
+    const code = cx.char(pos);
+    if (code === NEWLINE) {
+      return -1;
     }
-    return -1;
+    if (code === BRACKET_CLOSE) {
+      return pos > from ? pos : -1;
+    }
+    pos++;
+  }
+  return -1;
 }
 
-function parseFootnoteRef(cx: InlineContext, next: number, pos: number): number {
-    if (next !== BRACKET_OPEN || cx.char(pos + 1) !== CARET) {
-        return -1;
-    }
+function parseFootnoteRef(
+  cx: InlineContext,
+  next: number,
+  pos: number,
+): number {
+  if (next !== BRACKET_OPEN || cx.char(pos + 1) !== CARET) {
+    return -1;
+  }
 
-    const labelStart = pos + 2;
-    const close = findFootnoteLabelEnd(cx, labelStart);
-    if (close === -1) {
-        return -1;
-    }
+  const labelStart = pos + 2;
+  const close = findFootnoteLabelEnd(cx, labelStart);
+  if (close === -1) {
+    return -1;
+  }
 
-    const end = close + 1;
-    return cx.addElement(
-        cx.elt('Footnote', pos, end, [
-            cx.elt('FootnoteMark', pos, labelStart),
-            cx.elt('FootnoteLabel', labelStart, close),
-            cx.elt('FootnoteMark', close, end),
-        ])
-    );
+  const end = close + 1;
+  return cx.addElement(
+    cx.elt("Footnote", pos, end, [
+      cx.elt("FootnoteMark", pos, labelStart),
+      cx.elt("FootnoteLabel", labelStart, close),
+      cx.elt("FootnoteMark", close, end),
+    ]),
+  );
 }
 
 /** True when `line` (already positioned past any base indent/markers) looks
  *  like the start of a footnote-definition line. Shared by `parse` (as a
  *  cheap pre-check) and `endLeaf`. */
 function looksLikeFootnoteDefStart(line: Line): boolean {
-    return line.next === BRACKET_OPEN && FOOTNOTE_DEF_START_RE.test(line.text.slice(line.pos));
+  return (
+    line.next === BRACKET_OPEN &&
+    FOOTNOTE_DEF_START_RE.test(line.text.slice(line.pos))
+  );
 }
 
 function parseFootnoteDef(cx: BlockContext, line: Line): boolean {
-    if (!looksLikeFootnoteDefStart(line)) {
-        return false;
-    }
+  if (!looksLikeFootnoteDefStart(line)) {
+    return false;
+  }
 
-    const text = line.text.slice(line.pos);
-    const match = FOOTNOTE_DEF_LINE_RE.exec(text);
-    if (!match) {
-        return false;
-    }
+  const text = line.text.slice(line.pos);
+  const [, id, body] = FOOTNOTE_DEF_LINE_RE.exec(text) ?? [];
+  if (id === undefined || body === undefined) {
+    return false;
+  }
 
-    const [, id, body] = match;
-    const from = cx.lineStart + line.pos;
-    const labelStart = from + 2; // past "[^"
-    const labelEnd = labelStart + id.length;
-    const markCloseEnd = labelEnd + 2; // past "]:"
-    const bodyStart = markCloseEnd + 1; // past the one required whitespace char
-    const lineEnd = cx.lineStart + line.text.length;
+  const from = cx.lineStart + line.pos;
+  const labelStart = from + 2; // past "[^"
+  const labelEnd = labelStart + id.length;
+  const markCloseEnd = labelEnd + 2; // past "]:"
+  const bodyStart = markCloseEnd + 1; // past the one required whitespace char
+  const lineEnd = cx.lineStart + line.text.length;
 
-    cx.addElement(
-        cx.elt('FootnoteDef', from, lineEnd, [
-            cx.elt('FootnoteDefMark', from, labelStart),
-            cx.elt('FootnoteDefLabel', labelStart, labelEnd),
-            cx.elt('FootnoteDefMark', labelEnd, markCloseEnd),
-            ...cx.parser.parseInline(body, bodyStart),
-        ])
-    );
-    cx.nextLine();
-    return true;
+  cx.addElement(
+    cx.elt("FootnoteDef", from, lineEnd, [
+      cx.elt("FootnoteDefMark", from, labelStart),
+      cx.elt("FootnoteDefLabel", labelStart, labelEnd),
+      cx.elt("FootnoteDefMark", labelEnd, markCloseEnd),
+      ...cx.parser.parseInline(body, bodyStart),
+    ]),
+  );
+  cx.nextLine();
+  return true;
 }
 
 const footnoteDefBlockParser: BlockParser = {
-    name: 'FootnoteDef',
-    before: 'LinkReference',
-    parse: parseFootnoteDef,
-    // Ends an in-progress paragraph as soon as a footnote-def-shaped line
-    // follows, so `parseFootnoteDef` gets a chance to claim it instead of it
-    // being absorbed as lazy continuation text. See header comment.
-    endLeaf(_cx, line) {
-        return looksLikeFootnoteDefStart(line);
-    },
+  name: "FootnoteDef",
+  before: "LinkReference",
+  parse: parseFootnoteDef,
+  // Ends an in-progress paragraph as soon as a footnote-def-shaped line
+  // follows, so `parseFootnoteDef` gets a chance to claim it instead of it
+  // being absorbed as lazy continuation text. See header comment.
+  endLeaf(_cx, line) {
+    return looksLikeFootnoteDefStart(line);
+  },
 };
 
 export const footnotesExtension: MarkdownConfig = {
-    defineNodes: [
-        'Footnote',
-        'FootnoteMark',
-        'FootnoteLabel',
-        { name: 'FootnoteDef', block: true },
-        'FootnoteDefMark',
-        'FootnoteDefLabel',
-    ],
-    parseInline: [
-        {
-            name: 'Footnote',
-            before: 'Link',
-            parse: parseFootnoteRef,
-        },
-    ],
-    parseBlock: [footnoteDefBlockParser],
+  defineNodes: [
+    "Footnote",
+    "FootnoteMark",
+    "FootnoteLabel",
+    { name: "FootnoteDef", block: true },
+    "FootnoteDefMark",
+    "FootnoteDefLabel",
+  ],
+  parseInline: [
+    {
+      name: "Footnote",
+      before: "Link",
+      parse: parseFootnoteRef,
+    },
+  ],
+  parseBlock: [footnoteDefBlockParser],
 };

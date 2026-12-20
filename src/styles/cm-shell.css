@@ -12,24 +12,44 @@
  */
 
 * {
-    box-sizing: border-box;
+  box-sizing: border-box;
 }
 
 :root {
-    --mbe-font-mono: var(--vscode-editor-font-family, 'SF Mono', Monaco, 'Cascadia Code', Consolas, monospace);
-    --mbe-font-ui: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
-    /* Content font; switched by the `font-mono` body class (setting + toolbar toggle) */
-    --mbe-font-content: var(--mbe-font-ui);
-    /* Markdown surfaces, each from the workbench colour VS Code paints behind
+  --mbe-font-mono: var(
+    --vscode-editor-font-family,
+    "SF Mono",
+    Monaco,
+    "Cascadia Code",
+    Consolas,
+    monospace
+  );
+  --mbe-font-ui: var(
+    --vscode-font-family,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif
+  );
+  /* Content font; switched by the `font-mono` body class (setting + toolbar toggle) */
+  --mbe-font-content: var(--mbe-font-ui);
+  /* Markdown surfaces, each from the workbench colour VS Code paints behind
        the same construct in rendered markdown (preview, hovers, READMEs), so
        a theme that styles markdown styles this editor too. The literals are
        the pre-theme values, kept only for a theme that resolves the key to
        nothing. Whether these read as grey is the theme's call, not ours:
        Dark Modern and Light Modern deliberately render code and quotes
        monochrome. */
-    --mbe-code-bg: var(--vscode-textPreformat-background, rgba(110, 118, 129, 0.2));
-    --mbe-quote-bg: var(--vscode-textBlockQuote-background, rgba(128, 128, 128, 0.08));
-    /* Fenced blocks share the inline chip's key rather than using the
+  --mbe-code-bg: var(
+    --vscode-textPreformat-background,
+    rgba(110, 118, 129, 0.2)
+  );
+  --mbe-quote-bg: var(
+    --vscode-textBlockQuote-background,
+    rgba(128, 128, 128, 0.08)
+  );
+  /* Fenced blocks share the inline chip's key rather than using the
        on-label `textCodeBlock.background`. Few themes set either, and the two
        registry defaults fall opposite ways: `textPreformat.background` is a
        white wash (#FFFFFF1A on dark) that stays visible, while
@@ -37,42 +57,49 @@
        left to darken toward on a dark editor background — it renders as no
        background at all. Sharing the key also keeps inline and fenced code
        from drifting apart across themes. */
-    --mbe-code-block-bg: color-mix(in srgb, var(--mbe-code-bg) 80%, transparent);
-    /* Several themes resolve `textCodeBlock.background` to an OPAQUE colour
+  --mbe-code-block-bg: color-mix(in srgb, var(--mbe-code-bg) 80%, transparent);
+  /* Several themes resolve `textCodeBlock.background` to an OPAQUE colour
        (Dark Modern: #2B2B2B). Anything that has to layer a code block over
        another fill — the diff view's changed-chunk tint — needs this instead,
        which is translucent whatever the theme supplies. */
-    --mbe-code-block-bg-translucent: color-mix(in srgb, var(--mbe-code-block-bg) 45%, transparent);
-    /* Frontmatter is metadata, not content: it reads as a quieter surface than
+  --mbe-code-block-bg-translucent: color-mix(
+    in srgb,
+    var(--mbe-code-block-bg) 45%,
+    transparent
+  );
+  /* Frontmatter is metadata, not content: it reads as a quieter surface than
        a code block so a document still opens on its first heading. Derived
        from the same key so it tracks the theme, at half the wash. */
-    --mbe-frontmatter-bg: color-mix(in srgb, var(--mbe-code-bg) 40%, transparent);
-    --mbe-selection-bg: var(--vscode-editor-selectionBackground, rgba(0, 122, 204, 0.3));
+  --mbe-frontmatter-bg: color-mix(in srgb, var(--mbe-code-bg) 40%, transparent);
+  --mbe-selection-bg: var(
+    --vscode-editor-selectionBackground,
+    rgba(0, 122, 204, 0.3)
+  );
 }
 
 body.font-mono {
-    --mbe-font-content: var(--mbe-font-mono);
+  --mbe-font-content: var(--mbe-font-mono);
 }
 
 html,
 body {
-    margin: 0;
-    padding: 0;
-    height: 100%;
-    overflow: hidden;
-    background: var(--vscode-editor-background);
-    color: var(--vscode-editor-foreground);
-    font-family: var(--mbe-font-content);
-    font-size: var(--vscode-editor-font-size, 14px);
-    line-height: 1.7;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--vscode-editor-background);
+  color: var(--vscode-editor-foreground);
+  font-family: var(--mbe-font-content);
+  font-size: var(--vscode-editor-font-size, 14px);
+  line-height: 1.7;
 }
 
 /* Main layout */
 .editor-container {
-    display: flex;
-    height: calc(100vh - 36px);
-    margin-top: 36px;
-    overflow: hidden;
+  display: flex;
+  height: calc(100vh - 36px);
+  margin-top: 36px;
+  overflow: hidden;
 }
 
 /* No inset: the gutter sits flush at the left edge like a normal editor, and
@@ -82,36 +109,36 @@ body {
  * document. Letting this element scroll too produced two nested scrollbars,
  * in the normal editor as well as the merge view. */
 .editor-main {
-    flex: 1;
-    overflow: hidden;
-    padding: 0;
+  flex: 1;
+  overflow: hidden;
+  padding: 0;
 }
 
 #editor {
-    height: 100%;
+  height: 100%;
 }
 
 .cm-editor {
-    height: 100%;
-    outline: none;
-    font-family: var(--mbe-font-content);
-    background: transparent;
+  height: 100%;
+  outline: none;
+  font-family: var(--mbe-font-content);
+  background: transparent;
 }
 
 /* CM6's baseTheme draws a dotted focus outline via `&.cm-focused`, which
  * outranks the plain `.cm-editor` rule above. The panel is already visually
  * distinct inside VS Code, so drop it. */
 .cm-editor.cm-focused {
-    outline: none;
+  outline: none;
 }
 
 .cm-editor .cm-content {
-    /* CM6's baseTheme sets `padding: 4px 0`; only the scroll-past-end bottom
+  /* CM6's baseTheme sets `padding: 4px 0`; only the scroll-past-end bottom
      * padding is wanted. */
-    padding-top: 0;
-    padding-bottom: 50vh;
-    font-family: inherit;
-    caret-color: var(--vscode-editorCursor-foreground, #007acc);
+  padding-top: 0;
+  padding-bottom: 50vh;
+  font-family: inherit;
+  caret-color: var(--vscode-editorCursor-foreground, #007acc);
 }
 
 /* No vertical padding here: CM6 already aligns the gutter to the content
@@ -120,12 +147,12 @@ body {
  * has to be mirrored onto `.cm-gutterElement` or the number drifts off the
  * text baseline on every line. Line spacing comes from `line-height`. */
 .cm-editor .cm-line {
-    padding: 0 0 0 2px;
+  padding: 0 0 0 2px;
 }
 
 .cm-editor .cm-scroller {
-    font-family: inherit;
-    line-height: inherit;
+  font-family: inherit;
+  line-height: inherit;
 }
 
 /* `margin-right` puts the gap between the change bar (painted on the gutter
@@ -136,10 +163,10 @@ body {
  * this element: the "never use margin" rule is about `.cm-line` boxes, whose
  * height CM6 measures. */
 .cm-editor .cm-gutters {
-    background: transparent;
-    border-right: none;
-    margin-right: 10px;
-    color: var(--vscode-editorLineNumber-foreground, #6e7681);
+  background: transparent;
+  border-right: none;
+  margin-right: 10px;
+  color: var(--vscode-editorLineNumber-foreground, #6e7681);
 }
 
 /*
@@ -160,11 +187,11 @@ body {
  * are intentionally duplicated (this file owns the gutter, not that one).
  */
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement {
-    /* No padding-top: `.cm-line` has no base vertical padding either, and
+  /* No padding-top: `.cm-line` has no base vertical padding either, and
      * CM6 handles the content-padding offset itself. Only the per-class
      * mirrors further down add padding, matching real `.cm-line` padding. */
-    padding-right: 6px;
-    padding-left: 8px;
+  padding-right: 6px;
+  padding-left: 8px;
 }
 
 /* The visible digits: a nested inline box with its OWN fixed small mono
@@ -177,8 +204,8 @@ body {
  * its baseline to the strut's, regardless of its own smaller size — no
  * pixel offset is computed or guessed. */
 .cm-editor .cm-gutter.cm-lineNumbers .cm-lineNumberDigits {
-    font-family: var(--mbe-font-mono);
-    font-size: 0.85rem;
+  font-family: var(--mbe-font-mono);
+  font-size: 0.85rem;
 }
 
 /* Per-line strut mirrors — keep in sync with the corresponding rule in
@@ -187,37 +214,37 @@ body {
  * that change a line's own box metrics, and copying the rest would leak
  * block styling (borders, backgrounds) into the gutter. */
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-h1 {
-    font-size: 2em;
+  font-size: 2em;
 }
 
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-h2 {
-    font-size: 1.6em;
+  font-size: 1.6em;
 }
 
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-h3 {
-    font-size: 1.35em;
+  font-size: 1.35em;
 }
 
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-h4 {
-    font-size: 1.2em;
+  font-size: 1.2em;
 }
 
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-h5 {
-    font-size: 1.1em;
+  font-size: 1.1em;
 }
 
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-h6 {
-    font-size: 1em;
+  font-size: 1em;
 }
 
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-code-block {
-    font-family: var(--mbe-font-mono);
-    font-size: 0.95em;
+  font-family: var(--mbe-font-mono);
+  font-size: 0.95em;
 }
 
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-frontmatter {
-    font-family: var(--mbe-font-mono);
-    font-size: 0.9em;
+  font-family: var(--mbe-font-mono);
+  font-size: 0.9em;
 }
 
 /* Vertical-padding mirrors. Every `.cm-line` class that adds vertical
@@ -228,34 +255,34 @@ body {
  * synthesized boundary classes below do reach the gutter element.
  * Values here must stay equal to md-block.css / md-alerts.css. */
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-h1 {
-    padding-top: 0.5em;
+  padding-top: 0.5em;
 }
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-h2 {
-    padding-top: 0.4em;
+  padding-top: 0.4em;
 }
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-h3 {
-    padding-top: 0.3em;
+  padding-top: 0.3em;
 }
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-h4 {
-    padding-top: 0.2em;
+  padding-top: 0.2em;
 }
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-h5 {
-    padding-top: 0.15em;
+  padding-top: 0.15em;
 }
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-h6 {
-    padding-top: 0.1em;
+  padding-top: 0.1em;
 }
 
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.blockquote-first {
-    padding-top: 8px;
+  padding-top: 8px;
 }
 
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.alert-first {
-    padding-top: 16px;
+  padding-top: 16px;
 }
 
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-code-block-first {
-    padding-top: 12px;
+  padding-top: 12px;
 }
 
 /* Mirrors both halves of `.cm-line.md-frontmatter-first`'s top space
@@ -263,8 +290,8 @@ body {
  * instead of a margin to push the block off the editor's top edge. Only the
  * space is copied, never the background or the corner radii. */
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-frontmatter-first {
-    border-top: 8px solid transparent;
-    padding-top: 10px;
+  border-top: 8px solid transparent;
+  padding-top: 10px;
 }
 
 /* Mirrors `.cm-line.md-hr`'s `padding: 0.5em 0` (md-inline.css). Only the
@@ -272,7 +299,7 @@ body {
  * segments belong to the content line alone -- that rule pair is scoped to
  * `.cm-line` there precisely so it never reaches this element. */
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.md-hr {
-    padding-top: 0.5em;
+  padding-top: 0.5em;
 }
 
 /*
@@ -293,26 +320,29 @@ body {
  * reads as "something changed here" without claiming a whole line was added.
  */
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.cm-changed-added {
-    box-shadow: inset -2px 0 0 0 var(--vscode-editorGutter-addedBackground, #487e02);
+  box-shadow: inset -2px 0 0 0
+    var(--vscode-editorGutter-addedBackground, #487e02);
 }
 
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.cm-changed-modified {
-    box-shadow: inset -2px 0 0 0 var(--vscode-editorGutter-modifiedBackground, #1b81a8);
+  box-shadow: inset -2px 0 0 0
+    var(--vscode-editorGutter-modifiedBackground, #1b81a8);
 }
 
 .cm-editor .cm-gutter.cm-lineNumbers .cm-gutterElement.cm-changed-removed {
-    box-shadow: inset -2px 0 0 0 var(--vscode-editorGutter-deletedBackground, #f14c4c);
+  box-shadow: inset -2px 0 0 0
+    var(--vscode-editorGutter-deletedBackground, #f14c4c);
 }
 
 .cm-editor .cm-activeLineGutter {
-    background: transparent;
-    color: var(--vscode-editorLineNumber-activeForeground, #c6c6c6);
+  background: transparent;
+  color: var(--vscode-editorLineNumber-activeForeground, #c6c6c6);
 }
 
 .cm-editor .cm-selectionBackground,
 .cm-editor.cm-focused .cm-selectionBackground,
 .cm-editor ::selection {
-    background: var(--mbe-selection-bg) !important;
+  background: var(--mbe-selection-bg) !important;
 }
 
 /* The selection layer sits behind `.cm-content`, so these surfaces' own fill
@@ -325,14 +355,17 @@ body {
 .cm-line.md-code-block:not(.mbe-selection-line) .mbe-selection,
 .cm-line.md-blockquote:not(.mbe-selection-line) .mbe-selection,
 .cm-line.md-frontmatter:not(.mbe-selection-line) .mbe-selection {
-    background: var(--mbe-selection-bg);
+  background: var(--mbe-selection-bg);
 }
 
 /* An image, not a colour: it stacks on top of the line's own background. */
 .cm-line.md-code-block.mbe-selection-line,
 .cm-line.md-blockquote.mbe-selection-line,
 .cm-line.md-frontmatter.mbe-selection-line {
-    background-image: linear-gradient(var(--mbe-selection-bg), var(--mbe-selection-bg));
+  background-image: linear-gradient(
+    var(--mbe-selection-bg),
+    var(--mbe-selection-bg)
+  );
 }
 
 /* `drawSelection()` (cm/multipleSelections.ts) draws every cursor itself and
@@ -341,5 +374,5 @@ body {
  * Secondary cursors are styled identically, as in VS Code. */
 .cm-editor .cm-cursor,
 .cm-editor .cm-dropCursor {
-    border-left-color: var(--vscode-editorCursor-foreground, #007acc);
+  border-left-color: var(--vscode-editorCursor-foreground, #007acc);
 }

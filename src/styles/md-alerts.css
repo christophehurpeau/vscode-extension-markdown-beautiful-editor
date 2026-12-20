@@ -33,69 +33,69 @@
    the `.md-alert-type` mark inside the line. */
 .cm-line.md-alert,
 .cm-line.md-alert-content {
-    --mbe-alert-accent: var(--vscode-textBlockQuote-border, #848d97);
-    background: color-mix(in srgb, var(--mbe-alert-accent) 12%, transparent);
-    border-left: 4px solid var(--mbe-alert-accent);
-    padding: 4px 12px;
+  --mbe-alert-accent: var(--vscode-textBlockQuote-border, #848d97);
+  background: color-mix(in srgb, var(--mbe-alert-accent) 12%, transparent);
+  border-left: 4px solid var(--mbe-alert-accent);
+  padding: 4px 12px;
 }
 
 .cm-line.md-alert {
-    font-weight: 600;
+  font-weight: 600;
 }
 
 .cm-line.md-alert-content {
-    font-weight: normal;
+  font-weight: normal;
 }
 
 /* First alert line - rounded top corner */
 /* Margin would sit outside the border box CM6 measures -- see the note in
    md-block.css. The old 8px margin + 8px padding is folded into padding. */
 .cm-line.alert-first {
-    border-top-right-radius: 6px;
-    padding-top: 16px;
+  border-top-right-radius: 6px;
+  padding-top: 16px;
 }
 
 /* Last alert line - rounded bottom corner */
 .cm-line.alert-last {
-    border-bottom-right-radius: 6px;
-    padding-bottom: 16px;
+  border-bottom-right-radius: 6px;
+  padding-bottom: 16px;
 }
 
 /* Single-line alert - rounded on both ends */
 .cm-line.alert-single {
-    border-radius: 0 6px 6px 0;
-    padding-top: 8px;
-    padding-bottom: 8px;
+  border-radius: 0 6px 6px 0;
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 
 .md-alert-type {
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    color: var(--mbe-alert-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--mbe-alert-accent);
 }
 
 /* Blue. `charts.blue` is an alias of `editorInfo.foreground` in the colour
    registry, so the semantic key is used directly. */
 .cm-line.md-alert-note {
-    --mbe-alert-accent: var(--vscode-editorInfo-foreground, #58a6ff);
+  --mbe-alert-accent: var(--vscode-editorInfo-foreground, #58a6ff);
 }
 
 /* Green. No severity key is green, so the chart palette supplies the hue. */
 .cm-line.md-alert-tip {
-    --mbe-alert-accent: var(--vscode-charts-green, #3fb950);
+  --mbe-alert-accent: var(--vscode-charts-green, #3fb950);
 }
 
 /* Purple — likewise chart-only. */
 .cm-line.md-alert-important {
-    --mbe-alert-accent: var(--vscode-charts-purple, #a371f7);
+  --mbe-alert-accent: var(--vscode-charts-purple, #a371f7);
 }
 
 /* Yellow/orange — `charts.yellow` aliases this same key. */
 .cm-line.md-alert-warning {
-    --mbe-alert-accent: var(--vscode-editorWarning-foreground, #d29922);
+  --mbe-alert-accent: var(--vscode-editorWarning-foreground, #d29922);
 }
 
 /* Red — `charts.red` aliases this same key. */
 .cm-line.md-alert-caution {
-    --mbe-alert-accent: var(--vscode-editorError-foreground, #f85149);
+  --mbe-alert-accent: var(--vscode-editorError-foreground, #f85149);
 }

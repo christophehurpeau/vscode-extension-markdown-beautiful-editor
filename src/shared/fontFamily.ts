@@ -9,28 +9,35 @@
  * unit-testable.
  */
 
-export type EditorFontFamily = 'normal' | 'mono';
+export type EditorFontFamily = "normal" | "mono";
 
-export const defaultEditorFontFamily: EditorFontFamily = 'normal';
+export const defaultEditorFontFamily: EditorFontFamily = "normal";
 
 /** Coerce an untrusted value (a workspace setting) to a known font choice. */
 export function parseEditorFontFamily(value: unknown): EditorFontFamily {
-    return value === 'mono' || value === 'normal' ? value : defaultEditorFontFamily;
+  return value === "mono" || value === "normal"
+    ? value
+    : defaultEditorFontFamily;
 }
 
 interface ResolveEditorFontFamilyParams {
-    setting: EditorFontFamily;
-    /** The toolbar toggle's choice, or `null` while the setting applies. */
-    override: EditorFontFamily | null;
+  setting: EditorFontFamily;
+  /** The toolbar toggle's choice, or `null` while the setting applies. */
+  override: EditorFontFamily | null;
 }
 
-export function resolveEditorFontFamily({ setting, override }: ResolveEditorFontFamilyParams): EditorFontFamily {
-    return override ?? setting;
+export function resolveEditorFontFamily({
+  setting,
+  override,
+}: ResolveEditorFontFamilyParams): EditorFontFamily {
+  return override ?? setting;
 }
 
-export function toggledEditorFontFamily(current: EditorFontFamily): EditorFontFamily {
-    return current === 'mono' ? 'normal' : 'mono';
+export function toggledEditorFontFamily(
+  current: EditorFontFamily,
+): EditorFontFamily {
+  return current === "mono" ? "normal" : "mono";
 }
 
 /** Class put on `<body>` to switch the content font; absent means `normal`. */
-export const monoFontBodyClass = 'font-mono';
+export const monoFontBodyClass = "font-mono";

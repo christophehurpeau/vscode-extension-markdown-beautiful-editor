@@ -24,14 +24,18 @@
  * so the palette is hand-picked in `src/styles/code-tokens.css` with
  * light/dark variants, like every other colour in this project.
  */
-import { HighlightStyle, syntaxHighlighting, type TagStyle } from '@codemirror/language';
-import type { Extension } from '@codemirror/state';
-import { cssLanguage } from '@codemirror/lang-css';
-import { htmlLanguage } from '@codemirror/lang-html';
-import { javascriptLanguage } from '@codemirror/lang-javascript';
-import { jsonLanguage } from '@codemirror/lang-json';
-import { yamlLanguage } from '@codemirror/lang-yaml';
-import { tags } from '@lezer/highlight';
+import { cssLanguage } from "@codemirror/lang-css";
+import { htmlLanguage } from "@codemirror/lang-html";
+import { javascriptLanguage } from "@codemirror/lang-javascript";
+import { jsonLanguage } from "@codemirror/lang-json";
+import { yamlLanguage } from "@codemirror/lang-yaml";
+import {
+  HighlightStyle,
+  type TagStyle,
+  syntaxHighlighting,
+} from "@codemirror/language";
+import type { Extension } from "@codemirror/state";
+import { tags } from "@lezer/highlight";
 
 /**
  * Deliberately coarse: most entries target a PARENT tag and inherit to its
@@ -49,21 +53,38 @@ import { tags } from '@lezer/highlight';
  * they inherit the code block's own foreground.
  */
 export const codeTokenStyles: TagStyle[] = [
-    { tag: tags.comment, class: 'tok-comment' },
-    { tag: tags.keyword, class: 'tok-keyword' },
-    { tag: tags.string, class: 'tok-string' },
-    {
-        tag: [tags.number, tags.bool, tags.null, tags.atom, tags.unit, tags.color, tags.url, tags.regexp, tags.escape],
-        class: 'tok-constant',
-    },
-    { tag: tags.propertyName, class: 'tok-property' },
-    { tag: [tags.typeName, tags.className, tags.namespace, tags.labelName], class: 'tok-type' },
-    {
-        tag: [tags.function(tags.variableName), tags.function(tags.propertyName), tags.macroName],
-        class: 'tok-function',
-    },
-    { tag: tags.operator, class: 'tok-operator' },
-    { tag: tags.invalid, class: 'tok-invalid' },
+  { tag: tags.comment, class: "tok-comment" },
+  { tag: tags.keyword, class: "tok-keyword" },
+  { tag: tags.string, class: "tok-string" },
+  {
+    tag: [
+      tags.number,
+      tags.bool,
+      tags.null,
+      tags.atom,
+      tags.unit,
+      tags.color,
+      tags.url,
+      tags.regexp,
+      tags.escape,
+    ],
+    class: "tok-constant",
+  },
+  { tag: tags.propertyName, class: "tok-property" },
+  {
+    tag: [tags.typeName, tags.className, tags.namespace, tags.labelName],
+    class: "tok-type",
+  },
+  {
+    tag: [
+      tags.function(tags.variableName),
+      tags.function(tags.propertyName),
+      tags.macroName,
+    ],
+    class: "tok-function",
+  },
+  { tag: tags.operator, class: "tok-operator" },
+  { tag: tags.invalid, class: "tok-invalid" },
 ];
 
 /**
@@ -81,13 +102,21 @@ export const codeTokenStyles: TagStyle[] = [
  * tags.propertyName)`), quoted strings, comments, anchors and tags all
  * inherit a parent tag that is styled.
  */
-const scopedLanguages = [cssLanguage, htmlLanguage, javascriptLanguage, jsonLanguage, yamlLanguage];
+const scopedLanguages = [
+  cssLanguage,
+  htmlLanguage,
+  javascriptLanguage,
+  jsonLanguage,
+  yamlLanguage,
+];
 
 /** Exported for `src/test/unit/codeHighlight.test.ts`, which runs them through
  *  `highlightTree` directly — a `HighlightStyle` is itself a `Highlighter`, so
  *  the scoping rule is assertable without an `EditorView` or a DOM. */
 export const codeHighlighters = scopedLanguages.map((language) =>
-    HighlightStyle.define(codeTokenStyles, { scope: language })
+  HighlightStyle.define(codeTokenStyles, { scope: language }),
 );
 
-export const codeHighlighting: Extension = codeHighlighters.map((highlighter) => syntaxHighlighting(highlighter));
+export const codeHighlighting: Extension = codeHighlighters.map((highlighter) =>
+  syntaxHighlighting(highlighter),
+);

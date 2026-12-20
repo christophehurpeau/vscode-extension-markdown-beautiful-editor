@@ -1,8 +1,24 @@
 allowBuilds:
-  '@vscode/vsce-sign': true
+  "@vscode/vsce-sign": true
   esbuild: true
   keytar: false
+dedupePeerDependents: true
+minimumReleaseAge: 3600
 minimumReleaseAgeExclude:
-  - '@pob/root@29.0.0'
-  - '@pob/version@9.0.0'
+  - "@pob/*"
+  - pob
+  - pob-dependencies
+  - check-package-dependencies
+  - alouette
+  - alouette-icons
+  - nightingale
+  - nightingale-logger
+  - nightingale-levels
+  - nightingale-types
+  - "@pob/root@29.0.0"
+  - "@pob/version@9.0.0"
   - pob-dependencies@29.0.0
+nodeLinker: hoisted
+savePrefix: ""
+trustPolicy: no-downgrade
+trustPolicyExcludePrune: true

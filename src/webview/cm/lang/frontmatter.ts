@@ -59,56 +59,74 @@
  * leaves only the transient case of a user typing a new frontmatter block into
  * an existing document, which resolves the moment the closing `---` is typed.
  */
-import { parseMixed } from '@lezer/common';
-import { yamlLanguage } from '@codemirror/lang-yaml';
-import type { BlockContext, Element, Line, MarkdownConfig } from '@lezer/markdown';
+import { yamlLanguage } from "@codemirror/lang-yaml";
+import { parseMixed } from "@lezer/common";
+import type {
+  BlockContext,
+  Element,
+  Line,
+  MarkdownConfig,
+} from "@lezer/markdown";
 
 function isFence(text: string): boolean {
-    return /^---[ \t]*$/.test(text);
+  return /^---[ \t]*$/.test(text);
 }
 
 function parseFrontmatter(cx: BlockContext, line: Line): boolean {
-    if (cx.lineStart !== 0 || line.pos !== 0 || !isFence(line.text) || cx.peekLine().trim() === '') {
-        return false;
+  if (
+    cx.lineStart !== 0 ||
+    line.pos !== 0 ||
+    !isFence(line.text) ||
+    cx.peekLine().trim() === ""
+  ) {
+    return false;
+  }
+
+  const from = cx.lineStart;
+  const openMark = cx.elt("FrontmatterMark", from, from + line.text.length);
+  // The body starts on the next line, i.e. one character past the opening
+  // fence's own line break. Only ever used when a body line was read.
+  const contentFrom = from + line.text.length + 1;
+  let contentTo = contentFrom;
+  let closeMark: Element | null = null;
+  let to = from + line.text.length;
+
+  while (cx.nextLine()) {
+    const lineEnd = cx.lineStart + line.text.length;
+    to = lineEnd;
+    if (isFence(line.text)) {
+      closeMark = cx.elt("FrontmatterMark", cx.lineStart, lineEnd);
+      cx.nextLine();
+      break;
     }
+    contentTo = lineEnd;
+  }
 
-    const from = cx.lineStart;
-    const openMark = cx.elt('FrontmatterMark', from, from + line.text.length);
-    // The body starts on the next line, i.e. one character past the opening
-    // fence's own line break. Only ever used when a body line was read.
-    const contentFrom = from + line.text.length + 1;
-    let contentTo = contentFrom;
-    let closeMark: Element | null = null;
-    let to = from + line.text.length;
-
-    while (cx.nextLine()) {
-        const lineEnd = cx.lineStart + line.text.length;
-        to = lineEnd;
-        if (isFence(line.text)) {
-            closeMark = cx.elt('FrontmatterMark', cx.lineStart, lineEnd);
-            cx.nextLine();
-            break;
-        }
-        contentTo = lineEnd;
-    }
-
-    const children = [
-        openMark,
-        ...(contentTo > contentFrom ? [cx.elt('FrontmatterContent', contentFrom, contentTo)] : []),
-        ...(closeMark ? [closeMark] : []),
-    ];
-    cx.addElement(cx.elt('Frontmatter', from, to, children));
-    return true;
+  const children = [
+    openMark,
+    ...(contentTo > contentFrom
+      ? [cx.elt("FrontmatterContent", contentFrom, contentTo)]
+      : []),
+    ...(closeMark ? [closeMark] : []),
+  ];
+  cx.addElement(cx.elt("Frontmatter", from, to, children));
+  return true;
 }
 
 export const frontmatterExtension: MarkdownConfig = {
-    defineNodes: [{ name: 'Frontmatter', block: true }, 'FrontmatterMark', 'FrontmatterContent'],
-    parseBlock: [
-        {
-            name: 'Frontmatter',
-            before: 'HorizontalRule',
-            parse: parseFrontmatter,
-        },
-    ],
-    wrap: parseMixed((node) => (node.name === 'FrontmatterContent' ? { parser: yamlLanguage.parser } : null)),
+  defineNodes: [
+    { name: "Frontmatter", block: true },
+    "FrontmatterMark",
+    "FrontmatterContent",
+  ],
+  parseBlock: [
+    {
+      name: "Frontmatter",
+      before: "HorizontalRule",
+      parse: parseFrontmatter,
+    },
+  ],
+  wrap: parseMixed((node) =>
+    node.name === "FrontmatterContent" ? { parser: yamlLanguage.parser } : null,
+  ),
 };

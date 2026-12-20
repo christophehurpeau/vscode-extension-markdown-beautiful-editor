@@ -62,74 +62,81 @@
  * core `Link` parser, so `[$x$](u)` works with no ordering directive on our
  * side.
  */
-import type { InlineContext, MarkdownConfig } from '@lezer/markdown';
+import type { InlineContext, MarkdownConfig } from "@lezer/markdown";
 
 const DOLLAR = 36;
 
 function isAsciiWhitespace(code: number): boolean {
-    return code === 32 || code === 9 || code === 10 || code === 13 || code === 12 || code === 11;
+  return (
+    code === 32 ||
+    code === 9 ||
+    code === 10 ||
+    code === 13 ||
+    code === 12 ||
+    code === 11
+  );
 }
 
 function isAsciiDigit(code: number): boolean {
-    return code >= 48 && code <= 57;
+  return code >= 48 && code <= 57;
 }
 
 /** Find the next `$` after `from`, stopping at (and excluding) a line break. */
 function findClosingDollar(cx: InlineContext, from: number): number {
-    for (let pos = from; pos < cx.end; pos++) {
-        const code = cx.char(pos);
-        if (code === 10) {
-            return -1;
-        }
-        if (code === DOLLAR) {
-            return pos;
-        }
+  for (let pos = from; pos < cx.end; pos++) {
+    const code = cx.char(pos);
+    if (code === 10) {
+      return -1;
     }
-    return -1;
+    if (code === DOLLAR) {
+      return pos;
+    }
+  }
+  return -1;
 }
 
 function parseMath(cx: InlineContext, next: number, pos: number): number {
-    if (next !== DOLLAR) {
-        return -1;
-    }
+  if (next !== DOLLAR) {
+    return -1;
+  }
 
-    const afterOpen = cx.char(pos + 1);
-    if (afterOpen === -1 || isAsciiWhitespace(afterOpen)) {
-        return -1;
-    }
+  const afterOpen = cx.char(pos + 1);
+  if (afterOpen === -1 || isAsciiWhitespace(afterOpen)) {
+    return -1;
+  }
 
-    const close = findClosingDollar(cx, pos + 1);
-    if (close === -1) {
-        return -1;
-    }
+  const close = findClosingDollar(cx, pos + 1);
+  if (close === -1) {
+    return -1;
+  }
 
-    const beforeClose = cx.char(close - 1);
-    if (isAsciiWhitespace(beforeClose)) {
-        return -1;
-    }
+  const beforeClose = cx.char(close - 1);
+  if (isAsciiWhitespace(beforeClose)) {
+    return -1;
+  }
 
-    const afterClose = cx.char(close + 1);
-    if (afterClose !== -1 && isAsciiDigit(afterClose)) {
-        return -1;
-    }
+  const afterClose = cx.char(close + 1);
+  if (afterClose !== -1 && isAsciiDigit(afterClose)) {
+    return -1;
+  }
 
-    const end = close + 1;
-    return cx.addElement(
-        cx.elt('InlineMath', pos, end, [
-            cx.elt('MathMark', pos, pos + 1),
-            cx.elt('MathContent', pos + 1, close),
-            cx.elt('MathMark', close, end),
-        ])
-    );
+  const end = close + 1;
+  return cx.addElement(
+    cx.elt("InlineMath", pos, end, [
+      cx.elt("MathMark", pos, pos + 1),
+      cx.elt("MathContent", pos + 1, close),
+      cx.elt("MathMark", close, end),
+    ]),
+  );
 }
 
 export const mathExtension: MarkdownConfig = {
-    defineNodes: ['InlineMath', 'MathMark', 'MathContent'],
-    parseInline: [
-        {
-            name: 'Math',
-            after: 'InlineCode',
-            parse: parseMath,
-        },
-    ],
+  defineNodes: ["InlineMath", "MathMark", "MathContent"],
+  parseInline: [
+    {
+      name: "Math",
+      after: "InlineCode",
+      parse: parseMath,
+    },
+  ],
 };

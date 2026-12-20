@@ -12,16 +12,16 @@
  */
 
 export interface LinkTarget {
-    /** The destination path with any title and angle brackets removed (may be empty for a pure `#fragment`). */
-    path: string;
-    /** The `#fragment` with the leading `#` removed (empty when there is none). */
-    fragment: string;
+  /** The destination path with any title and angle brackets removed (may be empty for a pure `#fragment`). */
+  path: string;
+  /** The `#fragment` with the leading `#` removed (empty when there is none). */
+  fragment: string;
 }
 
 /** A parsed link reference definition: `[label]: url "title"`. */
 export interface LinkDefinition {
-    label: string;
-    url: string;
+  label: string;
+  url: string;
 }
 
 /**
@@ -30,37 +30,42 @@ export interface LinkDefinition {
  * CommonMark spec. Returns the first matching definition's URL, or `''` when
  * none matches. Pure so it can be unit-tested without a DOM.
  */
-export function resolveReferenceUrl(ref: string, definitions: ReadonlyArray<LinkDefinition>): string {
-    const wanted = ref.trim().toLowerCase();
-    for (const def of definitions) {
-        if (def.label.trim().toLowerCase() === wanted) {
-            return def.url;
-        }
+export function resolveReferenceUrl(
+  ref: string,
+  definitions: readonly LinkDefinition[],
+): string {
+  const wanted = ref.trim().toLowerCase();
+  for (const def of definitions) {
+    if (def.label.trim().toLowerCase() === wanted) {
+      return def.url;
     }
-    return '';
+  }
+  return "";
 }
 
 export function parseLinkTarget(raw: string): LinkTarget {
-    let dest = raw.trim();
+  let dest = raw.trim();
 
-    // Strip a trailing title: `dest "title"` or `dest 'title'`. A double-quoted
-    // title may contain apostrophes (and vice versa), so match each quote style
-    // against its own delimiter rather than a shared character class.
-    const titleMatch = dest.match(/^(.*?)\s+(?:"[^"]*"|'[^']*')\s*$/);
-    if (titleMatch) {
-        dest = titleMatch[1].trim();
-    }
+  // Strip a trailing title: `dest "title"` or `dest 'title'`. A double-quoted
+  // title may contain apostrophes (and vice versa), so match each quote style
+  // against its own delimiter rather than a shared character class.
+  const beforeTitle = /^((?:.*?\S)??)\s+(?:"[^"]*"|'[^']*')\s*$/.exec(
+    dest,
+  )?.[1];
+  if (beforeTitle !== undefined) {
+    dest = beforeTitle.trim();
+  }
 
-    // Strip angle-bracket wrapping: `<dest>`.
-    if (dest.startsWith('<') && dest.endsWith('>')) {
-        dest = dest.slice(1, -1).trim();
-    }
+  // Strip angle-bracket wrapping: `<dest>`.
+  if (dest.startsWith("<") && dest.endsWith(">")) {
+    dest = dest.slice(1, -1).trim();
+  }
 
-    const hashIndex = dest.indexOf('#');
-    const path = hashIndex === -1 ? dest : dest.slice(0, hashIndex);
-    const fragment = hashIndex === -1 ? '' : dest.slice(hashIndex + 1);
+  const hashIndex = dest.indexOf("#");
+  const path = hashIndex === -1 ? dest : dest.slice(0, hashIndex);
+  const fragment = hashIndex === -1 ? "" : dest.slice(hashIndex + 1);
 
-    return { path, fragment };
+  return { path, fragment };
 }
 
 /**
@@ -74,8 +79,8 @@ export function parseLinkTarget(raw: string): LinkTarget {
  * unwrapped incorrectly. Pure so it can be unit-tested without a DOM.
  */
 export function inlineLinkText(text: string): string | null {
-    const match = text.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    return match ? match[1] : null;
+  const match = /^\[([^\]]+)\]\([^)]+\)$/.exec(text);
+  return match?.[1] ?? null;
 }
 
 /**
@@ -83,6 +88,6 @@ export function inlineLinkText(text: string): string | null {
  * title and angle brackets are stripped, but the `#fragment` is kept.
  */
 export function linkDisplayUrl(raw: string): string {
-    const { path, fragment } = parseLinkTarget(raw);
-    return fragment ? `${path}#${fragment}` : path;
+  const { path, fragment } = parseLinkTarget(raw);
+  return fragment ? `${path}#${fragment}` : path;
 }

@@ -43,11 +43,11 @@
  * scrollable until given a bounded height, which this supplies so it -- not
  * the outer `.editor-main` -- ends up owning the one scrollbar. */
 .cm-merge-container {
-    height: 100%;
+  height: 100%;
 }
 
 .cm-mergeView {
-    height: 100%;
+  height: 100%;
 }
 
 /* Each pane is a normal `.cm-editor` (see `../webview/cm/lineNumberGutter.ts`
@@ -56,8 +56,8 @@
  * here too, so the diff panes' background is correct-by-construction even
  * if `cm-shell.css`'s rule ever changes independently. */
 .cm-mergeView .cm-editor {
-    background: var(--vscode-editor-background);
-    color: var(--vscode-editor-foreground);
+  background: var(--vscode-editor-background);
+  color: var(--vscode-editor-foreground);
 }
 
 /* `.cm-mergeViewEditors` is already `display: flex` (library default); the
@@ -66,8 +66,8 @@
  * library adds as a flex child here shows through as divider-coloured unless
  * it paints its own background -- see `.cm-merge-revert` below. */
 .cm-mergeViewEditors {
-    gap: 1px;
-    background-color: var(--vscode-editorWidget-border, #454545);
+  gap: 1px;
+  background-color: var(--vscode-editorWidget-border, #454545);
 }
 
 /* The revert column, inserted between the two panes when `createMergeView`
@@ -77,10 +77,13 @@
  * above it rendered as a wide grey bar: the "Revert this chunk" buttons were
  * present and clickable the whole time, just camouflaged as a border. */
 .cm-merge-revert {
-    background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
-    /* The library's own `width: 1.6em` leaves a cramped target for a control
+  background: var(
+    --vscode-editorWidget-background,
+    var(--vscode-editor-background)
+  );
+  /* The library's own `width: 1.6em` leaves a cramped target for a control
      * that is the only way to revert a chunk. */
-    width: 2.2em !important;
+  width: 2.2em !important;
 }
 
 /* `.cm-merge-revert-btn` is ours (`createRevertControl` in
@@ -94,24 +97,27 @@
  * Visible at rest, not only on hover: a control nobody can see is a feature
  * nobody has. */
 .cm-merge-revert-btn {
-    color: var(--vscode-foreground);
-    background: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.22)) !important;
-    border: 1px solid var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.35)) !important;
-    border-radius: 3px;
-    width: auto !important;
-    left: 2px;
-    right: 2px;
-    padding: 0;
-    line-height: 1.4;
-    opacity: 0.85;
+  color: var(--vscode-foreground);
+  background: var(
+    --vscode-button-secondaryBackground,
+    rgba(128, 128, 128, 0.22)
+  ) !important;
+  border: 1px solid var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.35)) !important;
+  border-radius: 3px;
+  width: auto !important;
+  left: 2px;
+  right: 2px;
+  padding: 0;
+  line-height: 1.4;
+  opacity: 0.85;
 }
 
 .cm-merge-revert-btn:hover {
-    opacity: 1;
-    background: var(
-        --vscode-button-secondaryHoverBackground,
-        var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.4))
-    ) !important;
+  opacity: 1;
+  background: var(
+    --vscode-button-secondaryHoverBackground,
+    var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.4))
+  ) !important;
 }
 
 /* Whole-line background for a changed line. `.cm-merge-a` is the
@@ -122,47 +128,71 @@
  * its own tint on top of the diff colour (see the md-code-block rule below).
  * The library sets `backgroundColor` here too, so this still overrides it. */
 .cm-merge-a .cm-changedLine {
-    background-color: var(--vscode-diffEditor-removedLineBackground, rgba(255, 0, 0, 0.15)) !important;
+  background-color: var(
+    --vscode-diffEditor-removedLineBackground,
+    rgba(255, 0, 0, 0.15)
+  ) !important;
 }
 
 .cm-merge-b .cm-changedLine {
-    background-color: var(--vscode-diffEditor-insertedLineBackground, rgba(0, 255, 0, 0.15)) !important;
+  background-color: var(
+    --vscode-diffEditor-insertedLineBackground,
+    rgba(0, 255, 0, 0.15)
+  ) !important;
 }
 
 /* `<del>`/`<ins>` wrapping the changed span of a chunk on each side. */
 .cm-deletedLine {
-    text-decoration: none;
-    background: var(--vscode-diffEditor-removedTextBackground, rgba(255, 0, 0, 0.15)) !important;
+  text-decoration: none;
+  background: var(
+    --vscode-diffEditor-removedTextBackground,
+    rgba(255, 0, 0, 0.15)
+  ) !important;
 }
 
 .cm-insertedLine {
-    text-decoration: none;
-    background: var(--vscode-diffEditor-insertedTextBackground, rgba(0, 255, 0, 0.15)) !important;
+  text-decoration: none;
+  background: var(
+    --vscode-diffEditor-insertedTextBackground,
+    rgba(0, 255, 0, 0.15)
+  ) !important;
 }
 
 /* Word-level highlight (`highlightChanges: true`) for the exact edited
  * substring inside a changed line -- finer-grained than the old diff view,
  * which only ever highlighted whole lines. */
 .cm-merge-a .cm-changedText {
-    background: var(--vscode-diffEditor-removedTextBackground, rgba(255, 0, 0, 0.35)) !important;
+  background: var(
+    --vscode-diffEditor-removedTextBackground,
+    rgba(255, 0, 0, 0.35)
+  ) !important;
 }
 
 .cm-merge-b .cm-changedText {
-    background: var(--vscode-diffEditor-insertedTextBackground, rgba(0, 255, 0, 0.35)) !important;
+  background: var(
+    --vscode-diffEditor-insertedTextBackground,
+    rgba(0, 255, 0, 0.35)
+  ) !important;
 }
 
 /* Per-line change gutter marker -- new: the old diff view had no gutter,
  * only a 3px left border on `.diff-line-added`/`.diff-line-removed`. */
 .cm-changeGutter {
-    width: 3px;
+  width: 3px;
 }
 
 .cm-merge-a .cm-changedLineGutter {
-    background: var(--vscode-diffEditorGutter-removedLineBackground, #e43) !important;
+  background: var(
+    --vscode-diffEditorGutter-removedLineBackground,
+    #e43
+  ) !important;
 }
 
 .cm-merge-b .cm-changedLineGutter {
-    background: var(--vscode-diffEditorGutter-insertedLineBackground, #2b2) !important;
+  background: var(
+    --vscode-diffEditorGutter-insertedLineBackground,
+    #2b2
+  ) !important;
 }
 
 /* The alignment gap. `updateSpacers` in @codemirror/merge inserts a block
@@ -181,17 +211,17 @@
  * No `!important` here, unlike the rest of this file: `baseTheme` has no
  * `.cm-mergeSpacer` entry, so there is no library rule to outrank. */
 .cm-mergeSpacer {
-    background-image: linear-gradient(
-        -45deg,
-        var(--vscode-diffEditor-diagonalFill, rgba(128, 128, 128, 0.2)) 12.5%,
-        transparent 12.5%,
-        transparent 50%,
-        var(--vscode-diffEditor-diagonalFill, rgba(128, 128, 128, 0.2)) 50%,
-        var(--vscode-diffEditor-diagonalFill, rgba(128, 128, 128, 0.2)) 62.5%,
-        transparent 62.5%,
-        transparent 100%
-    );
-    background-size: 8px 8px;
+  background-image: linear-gradient(
+    -45deg,
+    var(--vscode-diffEditor-diagonalFill, rgba(128, 128, 128, 0.2)) 12.5%,
+    transparent 12.5%,
+    transparent 50%,
+    var(--vscode-diffEditor-diagonalFill, rgba(128, 128, 128, 0.2)) 50%,
+    var(--vscode-diffEditor-diagonalFill, rgba(128, 128, 128, 0.2)) 62.5%,
+    transparent 62.5%,
+    transparent 100%
+  );
+  background-size: 8px 8px;
 }
 
 /* "$N unchanged lines" fold widget (`collapseUnchanged`, enabled in
@@ -208,19 +238,22 @@
 /* Reads as a control, not as body text: its own surface, italic, and a
  * rule above/below so it separates the two unchanged stretches. */
 .cm-collapsedLines {
-    color: var(--vscode-descriptionForeground, #999999) !important;
-    background: var(--vscode-editorWidget-background, var(--vscode-editor-background, #252526)) !important;
-    border-top: 1px solid var(--vscode-editorWidget-border, #454545);
-    border-bottom: 1px solid var(--vscode-editorWidget-border, #454545);
-    font-style: italic;
-    font-size: 0.9em;
-    text-align: center;
-    cursor: pointer;
+  color: var(--vscode-descriptionForeground, #999999) !important;
+  background: var(
+    --vscode-editorWidget-background,
+    var(--vscode-editor-background, #252526)
+  ) !important;
+  border-top: 1px solid var(--vscode-editorWidget-border, #454545);
+  border-bottom: 1px solid var(--vscode-editorWidget-border, #454545);
+  font-style: italic;
+  font-size: 0.9em;
+  text-align: center;
+  cursor: pointer;
 }
 
 .cm-collapsedLines:hover {
-    background: var(--vscode-list-hoverBackground, #2a2d2e) !important;
-    color: var(--vscode-editor-foreground, #d4d4d4) !important;
+  background: var(--vscode-list-hoverBackground, #2a2d2e) !important;
+  color: var(--vscode-editor-foreground, #d4d4d4) !important;
 }
 
 /* A fenced code block inside a changed chunk keeps its own tint: the diff
@@ -230,8 +263,11 @@
  * `--mbe-code-block-bg` — several themes resolve that one to an opaque colour
  * and the diff tint underneath would disappear. */
 .cm-mergeView .cm-line.md-code-block {
-    background-color: transparent;
-    background-image: linear-gradient(var(--mbe-code-block-bg-translucent), var(--mbe-code-block-bg-translucent));
+  background-color: transparent;
+  background-image: linear-gradient(
+    var(--mbe-code-block-bg-translucent),
+    var(--mbe-code-block-bg-translucent)
+  );
 }
 
 /* Frontmatter, same mechanism — without this its `background` (set with the
@@ -240,20 +276,26 @@
  * No `-translucent` twin is needed here: `--mbe-frontmatter-bg` is a
  * `color-mix` with `transparent`, so it cannot resolve to an opaque colour. */
 .cm-mergeView .cm-line.md-frontmatter {
-    background-color: transparent;
-    background-image: linear-gradient(var(--mbe-frontmatter-bg), var(--mbe-frontmatter-bg));
+  background-color: transparent;
+  background-image: linear-gradient(
+    var(--mbe-frontmatter-bg),
+    var(--mbe-frontmatter-bg)
+  );
 }
 
 /* The two rules above take over `background-image`, which is also where
  * `cm-shell.css` paints a fully selected line; stack the selection on top. */
 .cm-mergeView .cm-line.md-code-block.mbe-selection-line {
-    background-image:
-        linear-gradient(var(--mbe-selection-bg), var(--mbe-selection-bg)),
-        linear-gradient(var(--mbe-code-block-bg-translucent), var(--mbe-code-block-bg-translucent));
+  background-image:
+    linear-gradient(var(--mbe-selection-bg), var(--mbe-selection-bg)),
+    linear-gradient(
+      var(--mbe-code-block-bg-translucent),
+      var(--mbe-code-block-bg-translucent)
+    );
 }
 
 .cm-mergeView .cm-line.md-frontmatter.mbe-selection-line {
-    background-image:
-        linear-gradient(var(--mbe-selection-bg), var(--mbe-selection-bg)),
-        linear-gradient(var(--mbe-frontmatter-bg), var(--mbe-frontmatter-bg));
+  background-image:
+    linear-gradient(var(--mbe-selection-bg), var(--mbe-selection-bg)),
+    linear-gradient(var(--mbe-frontmatter-bg), var(--mbe-frontmatter-bg));
 }
