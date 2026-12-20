@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.4.8](https://github.com/christophehurpeau/vscode-extension-markdown-beautiful-editor/compare/v0.4.7...v0.4.8) (2026-12-20)
+
+### Bug Fixes
+
+* **deps:** bump ovsx to 1.5.0 and @vscode/vsce to 4.1.1 ([#33](https://github.com/christophehurpeau/vscode-extension-markdown-beautiful-editor/issues/33))
+* **deps:** refresh @azure/identity, @azure/msal-node ([#30](https://github.com/christophehurpeau/vscode-extension-markdown-beautiful-editor/issues/30))
+* **deps:** refresh cross-spawn, follow-redirects, undici, qs, fast-uri, markdown-it, css-what ([#29](https://github.com/christophehurpeau/vscode-extension-markdown-beautiful-editor/issues/29))
+* **deps:** update @vscode/test-cli to 0.0.16 and mocha to 12 ([#31](https://github.com/christophehurpeau/vscode-extension-markdown-beautiful-editor/issues/31))
+
 ## [0.4.7](https://github.com/christophehurpeau/vscode-extension-markdown-beautiful-editor/compare/v0.4.6...v0.4.7) (2026-12-04)
 
 ### Bug Fixes
