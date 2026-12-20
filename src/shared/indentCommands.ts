@@ -15,9 +15,9 @@
  * that `package.json` binds them.
  */
 
-export type IndentDirection = 'more' | 'less';
+export type IndentDirection = "more" | "less";
 
 export const indentCommandIds: Record<IndentDirection, string> = {
-    more: 'markdown.beautifulEditor.indentLines',
-    less: 'markdown.beautifulEditor.outdentLines',
+  more: "markdown.beautifulEditor.indentLines",
+  less: "markdown.beautifulEditor.outdentLines",
 };

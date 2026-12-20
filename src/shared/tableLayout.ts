@@ -12,12 +12,12 @@
  * Column alignment of a markdown table, derived from the colons in the
  * delimiter row (`:---` left, `:--:` center, `---:` right, `---` none).
  */
-export type TableColumnAlign = 'left' | 'center' | 'right' | 'none';
+export type TableColumnAlign = "left" | "center" | "right" | "none";
 
 export interface TableColumn {
-    align: TableColumnAlign;
-    /** Width of the widest cell in this column, in characters (trimmed). */
-    width: number;
+  align: TableColumnAlign;
+  /** Width of the widest cell in this column, in characters (trimmed). */
+  width: number;
 }
 
 /**
@@ -25,26 +25,26 @@ export interface TableColumn {
  * optional surrounding colons (`---`, `:--:`, `--:`, ...).
  */
 export function isDelimiterRowCells(cells: string[]): boolean {
-    return cells.length > 0 && cells.every((c) => /^\s*:?-+:?\s*$/.test(c));
+  return cells.length > 0 && cells.every((c) => /^\s*:?-+:?\s*$/.test(c));
 }
 
 /**
  * Resolve the alignment of a single delimiter cell from its colons.
  */
 function alignFromDelimiterCell(cell: string): TableColumnAlign {
-    const trimmed = cell.trim();
-    const left = trimmed.startsWith(':');
-    const right = trimmed.endsWith(':');
-    if (left && right) {
-        return 'center';
-    }
-    if (right) {
-        return 'right';
-    }
-    if (left) {
-        return 'left';
-    }
-    return 'none';
+  const trimmed = cell.trim();
+  const left = trimmed.startsWith(":");
+  const right = trimmed.endsWith(":");
+  if (left && right) {
+    return "center";
+  }
+  if (right) {
+    return "right";
+  }
+  if (left) {
+    return "left";
+  }
+  return "none";
 }
 
 /**
@@ -55,20 +55,22 @@ function alignFromDelimiterCell(cell: string): TableColumnAlign {
  * dashes), measured in characters.
  */
 export function parseTableColumns(rows: string[][]): TableColumn[] {
-    const delimiterCells = rows.find(isDelimiterRowCells);
-    const aligns = delimiterCells ? delimiterCells.map(alignFromDelimiterCell) : [];
-    const colCount = Math.max(aligns.length, ...rows.map((r) => r.length));
+  const delimiterCells = rows.find(isDelimiterRowCells);
+  const aligns = delimiterCells
+    ? delimiterCells.map(alignFromDelimiterCell)
+    : [];
+  const colCount = Math.max(aligns.length, ...rows.map((r) => r.length));
 
-    const columns: TableColumn[] = [];
-    for (let c = 0; c < colCount; c++) {
-        let width = 1;
-        for (const cells of rows) {
-            const cell = cells[c];
-            if (cell !== undefined) {
-                width = Math.max(width, cell.trim().length);
-            }
-        }
-        columns.push({ align: aligns[c] ?? 'none', width });
+  const columns: TableColumn[] = [];
+  for (let c = 0; c < colCount; c++) {
+    let width = 1;
+    for (const cells of rows) {
+      const cell = cells[c];
+      if (cell !== undefined) {
+        width = Math.max(width, cell.trim().length);
+      }
     }
-    return columns;
+    columns.push({ align: aligns[c] ?? "none", width });
+  }
+  return columns;
 }

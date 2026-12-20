@@ -83,7 +83,12 @@
  * `cx.parser.parseInline`, so `: some **bold**` still gets `StrongEmphasis`
  * inside `Definition`, matching the old parser's `styleInline(defMatch[1])`.
  */
-import type { BlockContext, BlockParser, Line, MarkdownConfig } from '@lezer/markdown';
+import type {
+  BlockContext,
+  BlockParser,
+  Line,
+  MarkdownConfig,
+} from "@lezer/markdown";
 
 const COLON = 58;
 const SPACE = 32;
@@ -92,43 +97,43 @@ const TAB = 9;
 /** True when `line` (already positioned past any base indent/markers) starts
  *  with a colon followed by a space or tab — the old parser's `^:\s` check. */
 function isDefinitionLine(line: Line): boolean {
-    const after = line.text.charCodeAt(line.pos + 1);
-    return line.next === COLON && (after === SPACE || after === TAB);
+  const after = line.text.codePointAt(line.pos + 1);
+  return line.next === COLON && (after === SPACE || after === TAB);
 }
 
 function parseDefinition(cx: BlockContext, line: Line): boolean {
-    if (!isDefinitionLine(line)) {
-        return false;
-    }
+  if (!isDefinitionLine(line)) {
+    return false;
+  }
 
-    const colonPos = cx.lineStart + line.pos;
-    const contentStart = colonPos + 2; // past ":" and the one space after it
-    const contentText = line.text.slice(line.pos + 2);
-    const lineEnd = cx.lineStart + line.text.length;
+  const colonPos = cx.lineStart + line.pos;
+  const contentStart = colonPos + 2; // past ":" and the one space after it
+  const contentText = line.text.slice(line.pos + 2);
+  const lineEnd = cx.lineStart + line.text.length;
 
-    cx.addElement(
-        cx.elt('Definition', colonPos, lineEnd, [
-            cx.elt('DefinitionMark', colonPos, colonPos + 1),
-            ...cx.parser.parseInline(contentText, contentStart),
-        ])
-    );
-    cx.nextLine();
-    return true;
+  cx.addElement(
+    cx.elt("Definition", colonPos, lineEnd, [
+      cx.elt("DefinitionMark", colonPos, colonPos + 1),
+      ...cx.parser.parseInline(contentText, contentStart),
+    ]),
+  );
+  cx.nextLine();
+  return true;
 }
 
 const definitionBlockParser: BlockParser = {
-    name: 'Definition',
-    before: 'LinkReference',
-    parse: parseDefinition,
-    // Ends an in-progress paragraph (the term line) as soon as a `: `-line
-    // follows, so `parseDefinition` gets a chance to claim it instead of the
-    // line being absorbed as lazy continuation text. See header comment.
-    endLeaf(_cx, line) {
-        return isDefinitionLine(line);
-    },
+  name: "Definition",
+  before: "LinkReference",
+  parse: parseDefinition,
+  // Ends an in-progress paragraph (the term line) as soon as a `: `-line
+  // follows, so `parseDefinition` gets a chance to claim it instead of the
+  // line being absorbed as lazy continuation text. See header comment.
+  endLeaf(_cx, line) {
+    return isDefinitionLine(line);
+  },
 };
 
 export const definitionListExtension: MarkdownConfig = {
-    defineNodes: [{ name: 'Definition', block: true }, 'DefinitionMark'],
-    parseBlock: [definitionBlockParser],
+  defineNodes: [{ name: "Definition", block: true }, "DefinitionMark"],
+  parseBlock: [definitionBlockParser],
 };

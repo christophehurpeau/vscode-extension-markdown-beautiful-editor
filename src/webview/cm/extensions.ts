@@ -21,23 +21,27 @@
  * than `defaultKeymap` + `historyKeymap` inline, so VS Code alone owns
  * Cmd+[ / Cmd+] (`src/shared/indentCommands.ts`).
  */
-import type { Extension } from '@codemirror/state';
-import { EditorView, highlightActiveLineGutter, keymap } from '@codemirror/view';
-import { history } from '@codemirror/commands';
-import { commonmarkLanguage, markdown } from '@codemirror/lang-markdown';
-import { GFM } from '@lezer/markdown';
-import { LanguageDescription } from '@codemirror/language';
-import { javascript } from '@codemirror/lang-javascript';
-import { json } from '@codemirror/lang-json';
-import { html } from '@codemirror/lang-html';
-import { css } from '@codemirror/lang-css';
-import { markdownExtensions as ourGrammarExtensions } from './lang/registry';
-import { codeHighlighting } from './codeHighlight';
-import { editingKeymap } from './commands/indent';
-import { markdownDecorations } from './decorations';
-import { markdownLineNumbers } from './lineNumberGutter';
-import { multipleSelections } from './multipleSelections';
-import { markdownSearch } from './search';
+import { history } from "@codemirror/commands";
+import { css } from "@codemirror/lang-css";
+import { html } from "@codemirror/lang-html";
+import { javascript } from "@codemirror/lang-javascript";
+import { json } from "@codemirror/lang-json";
+import { commonmarkLanguage, markdown } from "@codemirror/lang-markdown";
+import { LanguageDescription } from "@codemirror/language";
+import type { Extension } from "@codemirror/state";
+import {
+  EditorView,
+  highlightActiveLineGutter,
+  keymap,
+} from "@codemirror/view";
+import { GFM } from "@lezer/markdown";
+import { codeHighlighting } from "./codeHighlight.ts";
+import { editingKeymap } from "./commands/indent.ts";
+import { markdownDecorations } from "./decorations.ts";
+import { markdownExtensions as ourGrammarExtensions } from "./lang/registry.ts";
+import { markdownLineNumbers } from "./lineNumberGutter.ts";
+import { multipleSelections } from "./multipleSelections.ts";
+import { markdownSearch } from "./search.ts";
 
 /**
  * Fenced-code languages, statically bundled (decided 2026-09-17/18, see
@@ -48,43 +52,54 @@ import { markdownSearch } from './search';
  * revisiting the CSP, which currently pins a single script nonce.
  */
 const codeLanguages = [
-    LanguageDescription.of({ name: 'typescript', alias: ['ts'], support: javascript({ typescript: true }) }),
-    LanguageDescription.of({ name: 'tsx', support: javascript({ typescript: true, jsx: true }) }),
-    LanguageDescription.of({ name: 'javascript', alias: ['js', 'mjs', 'cjs'], support: javascript() }),
-    LanguageDescription.of({ name: 'jsx', support: javascript({ jsx: true }) }),
-    LanguageDescription.of({ name: 'json', support: json() }),
-    LanguageDescription.of({ name: 'html', support: html() }),
-    LanguageDescription.of({ name: 'css', support: css() }),
+  LanguageDescription.of({
+    name: "typescript",
+    alias: ["ts"],
+    support: javascript({ typescript: true }),
+  }),
+  LanguageDescription.of({
+    name: "tsx",
+    support: javascript({ typescript: true, jsx: true }),
+  }),
+  LanguageDescription.of({
+    name: "javascript",
+    alias: ["js", "mjs", "cjs"],
+    support: javascript(),
+  }),
+  LanguageDescription.of({ name: "jsx", support: javascript({ jsx: true }) }),
+  LanguageDescription.of({ name: "json", support: json() }),
+  LanguageDescription.of({ name: "html", support: html() }),
+  LanguageDescription.of({ name: "css", support: css() }),
 ];
 
 export const markdownExtensions: Extension[] = [
-    markdown({
-        base: commonmarkLanguage,
-        // GFM is not on by default (see the trap documented in the migration
-        // agent notes: `parser.configure({extensions: [GFM]})` on the raw
-        // grammar is a silent no-op — only `markdown()`'s `extensions` option
-        // actually applies it).
-        extensions: [GFM, ...ourGrammarExtensions],
-        codeLanguages,
-        // Prose editor, not a code editor: HTML-tag autocomplete pulled in
-        // via lang-html is a regression here. Do NOT re-enable, and do not
-        // add `@codemirror/autocomplete` / `autocompletion()` elsewhere.
-        completeHTMLTags: false,
-    }),
-    // Without this, `codeLanguages` above only parses the nested language —
-    // no token ever receives a class. See `./codeHighlight.ts`.
-    codeHighlighting,
-    markdownLineNumbers(),
-    highlightActiveLineGutter(),
-    history(),
-    keymap.of(editingKeymap),
-    multipleSelections,
-    // Find/replace panel + Cmd+F. Its keymap carries its own `Prec.high`, so
-    // it beats `defaultKeymap` above regardless of position here; see
-    // `./search.ts` for that and for the webview-find-widget decision.
-    markdownSearch,
-    // Required: replaces the old `white-space: pre-wrap` — without this,
-    // long lines run off the viewport instead of wrapping.
-    EditorView.lineWrapping,
-    markdownDecorations,
+  markdown({
+    base: commonmarkLanguage,
+    // GFM is not on by default (see the trap documented in the migration
+    // agent notes: `parser.configure({extensions: [GFM]})` on the raw
+    // grammar is a silent no-op — only `markdown()`'s `extensions` option
+    // actually applies it).
+    extensions: [GFM, ...ourGrammarExtensions],
+    codeLanguages,
+    // Prose editor, not a code editor: HTML-tag autocomplete pulled in
+    // via lang-html is a regression here. Do NOT re-enable, and do not
+    // add `@codemirror/autocomplete` / `autocompletion()` elsewhere.
+    completeHTMLTags: false,
+  }),
+  // Without this, `codeLanguages` above only parses the nested language —
+  // no token ever receives a class. See `./codeHighlight.ts`.
+  codeHighlighting,
+  markdownLineNumbers(),
+  highlightActiveLineGutter(),
+  history(),
+  keymap.of(editingKeymap),
+  multipleSelections,
+  // Find/replace panel + Cmd+F. Its keymap carries its own `Prec.high`, so
+  // it beats `defaultKeymap` above regardless of position here; see
+  // `./search.ts` for that and for the webview-find-widget decision.
+  markdownSearch,
+  // Required: replaces the old `white-space: pre-wrap` — without this,
+  // long lines run off the viewport instead of wrapping.
+  EditorView.lineWrapping,
+  markdownDecorations,
 ];

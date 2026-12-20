@@ -77,5 +77,5 @@ anything document-sized in an update listener.
 
 ## Verification
 
-`pnpm compile && pnpm lint && pnpm test`. The unit suite is DOM-free by design — test decision logic
+`pnpm lint && pnpm test --run && pnpm build`. The unit suite is DOM-free by design — test decision logic
 as pure functions over a real `EditorState`, not by instantiating an `EditorView`.

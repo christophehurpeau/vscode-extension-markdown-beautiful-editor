@@ -283,15 +283,15 @@ pnpm install
 ### Build
 
 ```bash
-pnpm run compile      # Build extension
+pnpm run build        # Build extension
 pnpm run watch        # Watch mode for development
 ```
 
 ### Test
 
 ```bash
-pnpm run test:unit    # Run unit tests
-pnpm run test         # Run all tests
+pnpm test --run             # Run unit tests
+pnpm run test:integration   # Run integration tests in VS Code
 ```
 
 ### Debug

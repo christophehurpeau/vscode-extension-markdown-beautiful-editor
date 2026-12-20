@@ -20,14 +20,14 @@
  * `cmLineType.test.ts`'s "toggles a line type off" case); the same-type
  * case stays inert here, unchanged from before.
  */
-import { StateEffect } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
-import { MENU_LINE_TYPES } from '../../../shared/lineTypes';
-import { getLineTypeAtCursor, setLineType } from '../commands/lineType';
-import type { EditorState } from '@codemirror/state';
+import { StateEffect } from "@codemirror/state";
+import type { EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { MENU_LINE_TYPES } from "../../../shared/lineTypes.ts";
+import { getLineTypeAtCursor, setLineType } from "../commands/lineType.ts";
 
 export interface LineTypeToolbarController {
-    destroy(): void;
+  destroy: () => void;
 }
 
 /**
@@ -37,67 +37,74 @@ export interface LineTypeToolbarController {
  * button and read as `quote`, matching the old `updateLineTypeToolbarState`.
  */
 export function activeLineTypeButton(state: EditorState): string {
-    const type = getLineTypeAtCursor(state).type;
-    return type === 'alert' ? 'quote' : type;
+  const type = getLineTypeAtCursor(state).type;
+  return type === "alert" ? "quote" : type;
 }
 
 function renderButtons(toolbarEl: HTMLElement): void {
-    toolbarEl.innerHTML = MENU_LINE_TYPES.map(
-        (def) => `
-        <button type="button" data-type="${def.type}" class="toolbar-btn line-type-btn" title="${def.label}">
+  toolbarEl.innerHTML = MENU_LINE_TYPES.map(
+    (def) => `
+        <button type="button" data-type="${def.type}" class="toolbar-btn line-type-btn" title="${String(def.label)}">
             <span class="toolbar-btn-icon">${def.icon}</span>
         </button>
-    `
-    ).join('');
+    `,
+  ).join("");
 }
 
-export function initLineTypeToolbar(view: EditorView, toolbarEl: HTMLElement): LineTypeToolbarController {
-    renderButtons(toolbarEl);
+export function initLineTypeToolbar(
+  view: EditorView,
+  toolbarEl: HTMLElement,
+): LineTypeToolbarController {
+  renderButtons(toolbarEl);
 
-    function updateActiveButton(): void {
-        const activeType = activeLineTypeButton(view.state);
-        for (const button of toolbarEl.querySelectorAll<HTMLElement>('.line-type-btn')) {
-            button.classList.toggle('active', button.dataset.type === activeType);
-        }
+  function updateActiveButton(): void {
+    const activeType = activeLineTypeButton(view.state);
+    for (const button of toolbarEl.querySelectorAll<HTMLElement>(
+      ".line-type-btn",
+    )) {
+      button.classList.toggle("active", button.dataset.type === activeType);
+    }
+  }
+
+  function onMouseDown(event: MouseEvent): void {
+    // Prevent losing editor focus (and CM6's selection with it) to the
+    // button, same as the formatting toolbar's mousedown handler.
+    event.preventDefault();
+  }
+
+  function onClick(event: MouseEvent): void {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
+      "button",
+    );
+    const type = button?.dataset.type;
+    if (!type) {
+      return;
     }
 
-    function onMouseDown(event: MouseEvent): void {
-        // Prevent losing editor focus (and CM6's selection with it) to the
-        // button, same as the formatting toolbar's mousedown handler.
-        event.preventDefault();
-    }
-
-    function onClick(event: MouseEvent): void {
-        const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
-        const type = button?.dataset.type;
-        if (!type) {
-            return;
-        }
-
-        setLineType(type)({ state: view.state, dispatch: view.dispatch });
-        view.focus();
-        updateActiveButton();
-    }
-
-    toolbarEl.addEventListener('mousedown', onMouseDown);
-    toolbarEl.addEventListener('click', onClick);
-
-    view.dispatch({
-        effects: StateEffect.appendConfig.of(
-            EditorView.updateListener.of((update) => {
-                if (update.selectionSet || update.docChanged) {
-                    updateActiveButton();
-                }
-            })
-        ),
-    });
-
+    setLineType(type)({ state: view.state, dispatch: view.dispatch });
+    view.focus();
     updateActiveButton();
+  }
 
-    return {
-        destroy(): void {
-            toolbarEl.removeEventListener('mousedown', onMouseDown);
-            toolbarEl.removeEventListener('click', onClick);
-        },
-    };
+  toolbarEl.addEventListener("mousedown", onMouseDown);
+  toolbarEl.addEventListener("click", onClick);
+
+  view.dispatch({
+    effects: StateEffect.appendConfig.of(
+      EditorView.updateListener.of((update) => {
+        if (update.selectionSet || update.docChanged) {
+          updateActiveButton();
+        }
+      }),
+    ),
+  });
+
+  updateActiveButton();
+
+  return {
+    destroy(): void {
+      toolbarEl.removeEventListener("mousedown", onMouseDown);
+      toolbarEl.removeEventListener("click", onClick);
+    },
+  };
 }

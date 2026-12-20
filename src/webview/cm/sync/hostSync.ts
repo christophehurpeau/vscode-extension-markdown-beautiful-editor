@@ -22,10 +22,10 @@
  * `WorkspaceEdit` ranges is a deliberate follow-up -- it touches the host and
  * `src/shared/messages.ts`, both out of scope here.
  */
-import { diff } from '@codemirror/merge';
-import { Annotation, StateEffect, type Transaction } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
-import type { WebviewToHostMessage } from '../../../shared/messages';
+import { diff } from "@codemirror/merge";
+import { Annotation, StateEffect, type Transaction } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import type { WebviewToHostMessage } from "../../../shared/messages.ts";
 
 const DEFAULT_DEBOUNCE_MS = 300;
 
@@ -34,67 +34,71 @@ const DEFAULT_DEBOUNCE_MS = 300;
 export const hostEchoAnnotation = Annotation.define<boolean>();
 
 export function isHostEcho(transactions: readonly Transaction[]): boolean {
-    return transactions.some((tr) => tr.annotation(hostEchoAnnotation) === true);
+  return transactions.some((tr) => tr.annotation(hostEchoAnnotation) === true);
 }
 
 export interface ExternalUpdateChange {
-    from: number;
-    to: number;
-    insert: string;
+  from: number;
+  to: number;
+  insert: string;
 }
 
 const LINE_DIFF_TIMEOUT_MS = 50;
 // Line ids are encoded as UTF-16 code units, kept below the surrogate range so
 // `diff` never sees a pair. Past this many distinct lines two lines would share
 // a code unit and the diff would silently corrupt the document.
-const MAX_ENCODABLE_LINES = 0xd800;
+const MAX_ENCODABLE_LINES = 0xd8_00;
 
 function splitLinesKeepingBreaks(text: string): string[] {
-    const lines: string[] = [];
-    let start = 0;
-    while (start < text.length) {
-        const newline = text.indexOf('\n', start);
-        const end = newline === -1 ? text.length : newline + 1;
-        lines.push(text.slice(start, end));
-        start = end;
-    }
-    return lines;
+  const lines: string[] = [];
+  let start = 0;
+  while (start < text.length) {
+    const newline = text.indexOf("\n", start);
+    const end = newline === -1 ? text.length : newline + 1;
+    lines.push(text.slice(start, end));
+    start = end;
+  }
+  return lines;
 }
 
 function lineOffsets(lines: readonly string[]): number[] {
-    const offsets = [0];
-    for (const line of lines) {
-        offsets.push(offsets[offsets.length - 1] + line.length);
-    }
-    return offsets;
+  const offsets = [0];
+  let offset = 0;
+  for (const line of lines) {
+    offset += line.length;
+    offsets.push(offset);
+  }
+  return offsets;
 }
 
 function encodeLines({
-    oldLines,
-    newLines,
+  oldLines,
+  newLines,
 }: {
-    oldLines: readonly string[];
-    newLines: readonly string[];
+  oldLines: readonly string[];
+  newLines: readonly string[];
 }): [string, string] | null {
-    const ids = new Map<string, string>();
-    const encode = (lines: readonly string[]): string | null => {
-        let encoded = '';
-        for (const line of lines) {
-            let id = ids.get(line);
-            if (id === undefined) {
-                if (ids.size >= MAX_ENCODABLE_LINES) {
-                    return null;
-                }
-                id = String.fromCharCode(ids.size);
-                ids.set(line, id);
-            }
-            encoded += id;
+  const ids = new Map<string, string>();
+  const encode = (lines: readonly string[]): string | null => {
+    let encoded = "";
+    for (const line of lines) {
+      let id = ids.get(line);
+      if (id === undefined) {
+        if (ids.size >= MAX_ENCODABLE_LINES) {
+          return null;
         }
-        return encoded;
-    };
-    const oldEncoded = encode(oldLines);
-    const newEncoded = oldEncoded === null ? null : encode(newLines);
-    return oldEncoded === null || newEncoded === null ? null : [oldEncoded, newEncoded];
+        id = String.fromCodePoint(ids.size);
+        ids.set(line, id);
+      }
+      encoded += id;
+    }
+    return encoded;
+  };
+  const oldEncoded = encode(oldLines);
+  const newEncoded = oldEncoded === null ? null : encode(newLines);
+  return oldEncoded === null || newEncoded === null
+    ? null
+    : [oldEncoded, newEncoded];
 }
 
 /**
@@ -115,82 +119,101 @@ function encodeLines({
  * character-level diff of a wholesale replacement froze the webview for
  * minutes. On timeout `diff` returns coarser hunks, never wrong ones.
  */
-export function computeExternalUpdateChanges(oldDoc: string, newDoc: string): ExternalUpdateChange[] | null {
-    if (oldDoc === newDoc) {
-        return null;
-    }
+export function computeExternalUpdateChanges(
+  oldDoc: string,
+  newDoc: string,
+): ExternalUpdateChange[] | null {
+  if (oldDoc === newDoc) {
+    return null;
+  }
 
-    let prefix = 0;
-    const maxPrefix = Math.min(oldDoc.length, newDoc.length);
-    while (prefix < maxPrefix && oldDoc.charCodeAt(prefix) === newDoc.charCodeAt(prefix)) {
-        prefix++;
-    }
+  // The hunks are offsets in UTF-16 code units, like every CodeMirror position.
+  /* oxlint-disable unicorn/prefer-code-point -- compares code units, a code point can span two */
+  let prefix = 0;
+  const maxPrefix = Math.min(oldDoc.length, newDoc.length);
+  while (
+    prefix < maxPrefix &&
+    oldDoc.charCodeAt(prefix) === newDoc.charCodeAt(prefix)
+  ) {
+    prefix++;
+  }
 
-    // Stop the suffix scan at `prefix` so the two regions cannot overlap on
-    // repetitive content (e.g. "aaa" -> "aaaa").
-    let suffix = 0;
-    const maxSuffix = Math.min(oldDoc.length, newDoc.length) - prefix;
-    while (
-        suffix < maxSuffix &&
-        oldDoc.charCodeAt(oldDoc.length - 1 - suffix) === newDoc.charCodeAt(newDoc.length - 1 - suffix)
-    ) {
-        suffix++;
-    }
+  // Stop the suffix scan at `prefix` so the two regions cannot overlap on
+  // repetitive content (e.g. "aaa" -> "aaaa").
+  let suffix = 0;
+  const maxSuffix = Math.min(oldDoc.length, newDoc.length) - prefix;
+  while (
+    suffix < maxSuffix &&
+    oldDoc.charCodeAt(oldDoc.length - 1 - suffix) ===
+      newDoc.charCodeAt(newDoc.length - 1 - suffix)
+  ) {
+    suffix++;
+  }
+  /* oxlint-enable unicorn/prefer-code-point */
 
-    const oldMiddle = oldDoc.slice(prefix, oldDoc.length - suffix);
-    const newMiddle = newDoc.slice(prefix, newDoc.length - suffix);
-    const singleHunk = [{ from: prefix, to: oldDoc.length - suffix, insert: newMiddle }];
+  const oldMiddle = oldDoc.slice(prefix, oldDoc.length - suffix);
+  const newMiddle = newDoc.slice(prefix, newDoc.length - suffix);
+  const singleHunk = [
+    { from: prefix, to: oldDoc.length - suffix, insert: newMiddle },
+  ];
 
-    const oldLines = splitLinesKeepingBreaks(oldMiddle);
-    const newLines = splitLinesKeepingBreaks(newMiddle);
-    if (oldLines.length <= 1 || newLines.length <= 1) {
-        return singleHunk;
-    }
-    const encoded = encodeLines({ oldLines, newLines });
-    if (!encoded) {
-        return singleHunk;
-    }
+  const oldLines = splitLinesKeepingBreaks(oldMiddle);
+  const newLines = splitLinesKeepingBreaks(newMiddle);
+  if (oldLines.length <= 1 || newLines.length <= 1) {
+    return singleHunk;
+  }
+  const encoded = encodeLines({ oldLines, newLines });
+  if (!encoded) {
+    return singleHunk;
+  }
 
-    const oldOffsets = lineOffsets(oldLines);
-    const newOffsets = lineOffsets(newLines);
-    return diff(encoded[0], encoded[1], { timeout: LINE_DIFF_TIMEOUT_MS }).map((change) => ({
-        from: prefix + oldOffsets[change.fromA],
-        to: prefix + oldOffsets[change.toA],
-        insert: newMiddle.slice(newOffsets[change.fromB], newOffsets[change.toB]),
-    }));
+  const oldOffsets = lineOffsets(oldLines);
+  const newOffsets = lineOffsets(newLines);
+  return diff(encoded[0], encoded[1], { timeout: LINE_DIFF_TIMEOUT_MS }).map(
+    (change) => ({
+      from: prefix + oldOffsets[change.fromA]!,
+      to: prefix + oldOffsets[change.toA]!,
+      insert: newMiddle.slice(newOffsets[change.fromB], newOffsets[change.toB]),
+    }),
+  );
 }
 
 /** The subset of the timer API `EditQueue` needs, injectable so tests can
  * drive the debounce with a fake clock instead of real waits. */
 export interface DebounceClock {
-    setTimeout: (handler: () => void, timeoutMs: number) => ReturnType<typeof setTimeout>;
-    clearTimeout: (id: ReturnType<typeof setTimeout>) => void;
+  setTimeout: (
+    handler: () => void,
+    timeoutMs: number,
+  ) => ReturnType<typeof setTimeout>;
+  clearTimeout: (id: ReturnType<typeof setTimeout>) => void;
 }
 
 const realClock: DebounceClock = {
-    setTimeout: (handler, timeoutMs) => setTimeout(handler, timeoutMs),
-    clearTimeout: (id) => clearTimeout(id),
+  setTimeout: (handler, timeoutMs) => setTimeout(handler, timeoutMs),
+  clearTimeout: (id) => {
+    clearTimeout(id);
+  },
 };
 
 export interface EditQueue {
-    /** Debounce-schedule `content` for sending. */
-    schedule(content: string): void;
-    /** Send the pending edit now, if any, bypassing the debounce. */
-    flush(): void;
-    /** Drop any pending edit without sending it. */
-    cancel(): void;
+  /** Debounce-schedule `content` for sending. */
+  schedule: (content: string) => void;
+  /** Send the pending edit now, if any, bypassing the debounce. */
+  flush: () => void;
+  /** Drop any pending edit without sending it. */
+  cancel: () => void;
 }
 
 interface EditQueueOptions {
-    debounceMs: number;
-    clock: DebounceClock;
-    send: (content: string) => void;
+  debounceMs: number;
+  clock: DebounceClock;
+  send: (content: string) => void;
 }
 
 export interface DebouncedTask {
-    /** Schedule `run` to fire once the delay elapses with no further calls. */
-    schedule(): void;
-    cancel(): void;
+  /** Schedule `run` to fire once the delay elapses with no further calls. */
+  schedule: () => void;
+  cancel: () => void;
 }
 
 /**
@@ -204,149 +227,160 @@ export interface DebouncedTask {
  * (the document AND the git HEAD text it is compared against).
  */
 export function createDebouncedTask({
-    delayMs,
-    clock,
-    run,
+  delayMs,
+  clock,
+  run,
 }: {
-    delayMs: number;
-    clock: DebounceClock;
-    run: () => void;
+  delayMs: number;
+  clock: DebounceClock;
+  run: () => void;
 }): DebouncedTask {
-    let timer: ReturnType<typeof setTimeout> | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
 
-    function cancel(): void {
-        if (timer !== null) {
-            clock.clearTimeout(timer);
-            timer = null;
-        }
+  function cancel(): void {
+    if (timer !== null) {
+      clock.clearTimeout(timer);
+      timer = null;
     }
+  }
 
-    return {
-        schedule(): void {
-            cancel();
-            timer = clock.setTimeout(() => {
-                timer = null;
-                run();
-            }, delayMs);
-        },
-        cancel,
-    };
+  return {
+    schedule(): void {
+      cancel();
+      timer = clock.setTimeout(() => {
+        timer = null;
+        run();
+      }, delayMs);
+    },
+    cancel,
+  };
 }
 
 /** Trailing-debounce queue for outgoing `edit` sends. Kept separate from
  * `EditorView` wiring so it is unit-testable with a fake clock. */
-export function createEditQueue({ debounceMs, clock, send }: EditQueueOptions): EditQueue {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let pending: string | null = null;
-    let lastSent: string | null = null;
+export function createEditQueue({
+  debounceMs,
+  clock,
+  send,
+}: EditQueueOptions): EditQueue {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let pending: string | null = null;
+  let lastSent: string | null = null;
 
-    function clearTimer(): void {
-        if (timer !== null) {
-            clock.clearTimeout(timer);
-            timer = null;
-        }
+  function clearTimer(): void {
+    if (timer !== null) {
+      clock.clearTimeout(timer);
+      timer = null;
     }
+  }
 
-    function flush(): void {
-        clearTimer();
-        const content = pending;
-        pending = null;
-        if (content === null || content === lastSent) {
-            return;
-        }
-        lastSent = content;
-        send(content);
+  function flush(): void {
+    clearTimer();
+    const content = pending;
+    pending = null;
+    if (content === null || content === lastSent) {
+      return;
     }
+    lastSent = content;
+    send(content);
+  }
 
-    function schedule(content: string): void {
-        pending = content;
-        clearTimer();
-        timer = clock.setTimeout(flush, debounceMs);
-    }
+  function schedule(content: string): void {
+    pending = content;
+    clearTimer();
+    timer = clock.setTimeout(flush, debounceMs);
+  }
 
-    function cancel(): void {
-        clearTimer();
-        pending = null;
-    }
+  function cancel(): void {
+    clearTimer();
+    pending = null;
+  }
 
-    return { schedule, flush, cancel };
+  return { schedule, flush, cancel };
 }
 
 export interface HostSyncOptions {
-    view: EditorView;
-    postToHost: (message: WebviewToHostMessage) => void;
-    debounceMs?: number;
-    /** Injectable timer, for tests. Defaults to real `setTimeout`. */
-    clock?: DebounceClock;
+  view: EditorView;
+  postToHost: (message: WebviewToHostMessage) => void;
+  debounceMs?: number;
+  /** Injectable timer, for tests. Defaults to real `setTimeout`. */
+  clock?: DebounceClock;
 }
 
 export interface HostSync {
-    /** Apply externally-changed content (a host `update` message) to the view. */
-    applyExternalUpdate(content: string): void;
-    /**
-     * Send any debounced edit now. `destroy` *drops* the pending edit rather
-     * than sending it, so a caller tearing a sync down over a still-live
-     * document must flush first — same loss TRIAGE #8 covered for disposal,
-     * reached instead by handing the document from one view to another.
-     */
-    flush(): void;
-    destroy(): void;
+  /** Apply externally-changed content (a host `update` message) to the view. */
+  applyExternalUpdate: (content: string) => void;
+  /**
+   * Send any debounced edit now. `destroy` *drops* the pending edit rather
+   * than sending it, so a caller tearing a sync down over a still-live
+   * document must flush first — same loss TRIAGE #8 covered for disposal,
+   * reached instead by handing the document from one view to another.
+   */
+  flush: () => void;
+  destroy: () => void;
 }
 
 export function createHostSync({
-    view,
-    postToHost,
-    debounceMs = DEFAULT_DEBOUNCE_MS,
-    clock = realClock,
+  view,
+  postToHost,
+  debounceMs = DEFAULT_DEBOUNCE_MS,
+  clock = realClock,
 }: HostSyncOptions): HostSync {
-    const editQueue = createEditQueue({
-        debounceMs,
-        clock,
-        send: (content) => postToHost({ type: 'edit', content }),
-    });
+  const editQueue = createEditQueue({
+    debounceMs,
+    clock,
+    send: (content) => {
+      postToHost({ type: "edit", content });
+    },
+  });
 
-    // Installed via `appendConfig` rather than passed into `createEditorView`
-    // (src/webview/cm/editorView.ts) -- that file is owned by another
-    // package this wave, so the sync module attaches to the already-built
-    // view instead of requiring a constructor hook.
-    view.dispatch({
-        effects: StateEffect.appendConfig.of(
-            EditorView.updateListener.of((update) => {
-                if (!update.docChanged || isHostEcho(update.transactions)) {
-                    return;
-                }
-                editQueue.schedule(update.state.doc.toString());
-            })
-        ),
-    });
-
-    // TRIAGE #8: edits inside the debounce window were lost if the webview
-    // was disposed before the timer fired. Flush synchronously on blur and
-    // on the tab/panel going hidden.
-    const flushPending = (): void => editQueue.flush();
-    window.addEventListener('blur', flushPending);
-    const onVisibilityChange = (): void => {
-        if (document.hidden) {
-            flushPending();
+  // Installed via `appendConfig` rather than passed into `createEditorView`
+  // (src/webview/cm/editorView.ts) -- that file is owned by another
+  // package this wave, so the sync module attaches to the already-built
+  // view instead of requiring a constructor hook.
+  view.dispatch({
+    effects: StateEffect.appendConfig.of(
+      EditorView.updateListener.of((update) => {
+        if (!update.docChanged || isHostEcho(update.transactions)) {
+          return;
         }
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
+        editQueue.schedule(update.state.doc.toString());
+      }),
+    ),
+  });
 
-    function applyExternalUpdate(content: string): void {
-        // The doc holds `\n` only; a CRLF file diffed raw differs on every line.
-        const normalizedContent = view.state.toText(content).toString();
-        const changes = computeExternalUpdateChanges(view.state.doc.toString(), normalizedContent);
-        if (!changes) {
-            return;
-        }
-        view.dispatch({ changes, annotations: hostEchoAnnotation.of(true) });
+  // TRIAGE #8: edits inside the debounce window were lost if the webview
+  // was disposed before the timer fired. Flush synchronously on blur and
+  // on the tab/panel going hidden.
+  const flushPending = (): void => {
+    editQueue.flush();
+  };
+  window.addEventListener("blur", flushPending);
+  const onVisibilityChange = (): void => {
+    if (document.hidden) {
+      flushPending();
     }
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
-    function destroy(): void {
-        editQueue.cancel();
-        window.removeEventListener('blur', flushPending);
-        document.removeEventListener('visibilitychange', onVisibilityChange);
+  function applyExternalUpdate(content: string): void {
+    // The doc holds `\n` only; a CRLF file diffed raw differs on every line.
+    const normalizedContent = view.state.toText(content).toString();
+    const changes = computeExternalUpdateChanges(
+      view.state.doc.toString(),
+      normalizedContent,
+    );
+    if (!changes) {
+      return;
     }
+    view.dispatch({ changes, annotations: hostEchoAnnotation.of(true) });
+  }
 
-    return { applyExternalUpdate, flush: flushPending, destroy };
+  function destroy(): void {
+    editQueue.cancel();
+    window.removeEventListener("blur", flushPending);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+  }
+
+  return { applyExternalUpdate, flush: flushPending, destroy };
 }

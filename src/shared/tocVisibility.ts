@@ -12,18 +12,21 @@ export const TOC_AUTO_HIDE_MAX_WIDTH = 600;
  * The user's explicit choice, or `null` when they never toggled the TOC and the
  * viewport width decides.
  */
-export type TocVisibilityPreference = 'visible' | 'hidden' | null;
+export type TocVisibilityPreference = "visible" | "hidden" | null;
 
 interface ResolveTocVisibilityParams {
-    preference: TocVisibilityPreference;
-    viewportWidth: number;
+  preference: TocVisibilityPreference;
+  viewportWidth: number;
 }
 
-export function resolveTocVisibility({ preference, viewportWidth }: ResolveTocVisibilityParams): boolean {
-    if (preference === null) {
-        return viewportWidth > TOC_AUTO_HIDE_MAX_WIDTH;
-    }
-    return preference === 'visible';
+export function resolveTocVisibility({
+  preference,
+  viewportWidth,
+}: ResolveTocVisibilityParams): boolean {
+  if (preference === null) {
+    return viewportWidth > TOC_AUTO_HIDE_MAX_WIDTH;
+  }
+  return preference === "visible";
 }
 
 /**
@@ -31,6 +34,8 @@ export function resolveTocVisibility({ preference, viewportWidth }: ResolveTocVi
  * `visible`. Toggling always records an explicit choice, so the width-based
  * default no longer applies afterwards.
  */
-export function toggledTocPreference(visible: boolean): Exclude<TocVisibilityPreference, null> {
-    return visible ? 'hidden' : 'visible';
+export function toggledTocPreference(
+  visible: boolean,
+): Exclude<TocVisibilityPreference, null> {
+  return visible ? "hidden" : "visible";
 }

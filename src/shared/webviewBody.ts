@@ -14,10 +14,10 @@
  * `MergeView` and so must not ship toolbars, a TOC or a formatting popup that
  * would have nothing to act on.
  */
-export type WebviewMode = 'editor' | 'diff';
+export type WebviewMode = "editor" | "diff";
 
 function diffPanelBody(): string {
-    return `    <div class="diff-panel-header">
+  return `    <div class="diff-panel-header">
         <span class="diff-panel-scope" id="diff-label-scope"></span>
         <span class="diff-panel-side" id="diff-label-original"></span>
         <span class="diff-panel-arrow">↔</span>
@@ -32,7 +32,7 @@ function diffPanelBody(): string {
 }
 
 function editorBody(): string {
-    return `    <!-- Top toolbar -->
+  return `    <!-- Top toolbar -->
     <!-- Table of contents toggle, pinned to the top-left corner -->
     <button type="button" id="toc-toggle-btn" class="toolbar-btn toc-toggle-btn" title="Toggle Table of Contents" aria-pressed="true">
         <span class="toolbar-btn-icon">☰</span>
@@ -95,10 +95,10 @@ function editorBody(): string {
 }
 
 export function webviewBodyHtml(mode: WebviewMode): string {
-    return mode === 'diff' ? diffPanelBody() : editorBody();
+  return mode === "diff" ? diffPanelBody() : editorBody();
 }
 
 /** Class the `<body>` element carries for `mode`; `main.ts` branches on it. */
 export function webviewBodyClass(mode: WebviewMode): string {
-    return mode === 'diff' ? 'diff-panel' : 'editor-panel';
+  return mode === "diff" ? "diff-panel" : "editor-panel";
 }

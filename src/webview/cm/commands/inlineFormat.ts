@@ -30,9 +30,18 @@
  * range's positions stay the plain original-document offsets the logic below
  * computes.
  */
-import { EditorSelection, type EditorState, type SelectionRange, type StateCommand } from '@codemirror/state';
-import { inlineFormatChange, type InlineFormat, type InlineFormatChange } from '../../../shared/inlineFormat';
-import { enclosingFormatRange } from './formattingAt';
+import {
+  EditorSelection,
+  type EditorState,
+  type SelectionRange,
+  type StateCommand,
+} from "@codemirror/state";
+import {
+  type InlineFormat,
+  type InlineFormatChange,
+  inlineFormatChange,
+} from "../../../shared/inlineFormat.ts";
+import { enclosingFormatRange } from "./formattingAt.ts";
 
 /** The selection to leave in place after a non-collapsed toggle: the same
  *  logical text the user had selected, wherever it ends up in `change.insert`.
@@ -44,97 +53,114 @@ import { enclosingFormatRange } from './formattingAt';
  *  there. When it did not grow (an unwrap, for any format), the entire
  *  `change.insert` *is* the remaining text — select all of it. */
 function selectionCoveringSameText(
-    lineFrom: number,
-    originalFrom: number,
-    originalTo: number,
-    selectedText: string,
-    change: InlineFormatChange
+  lineFrom: number,
+  originalFrom: number,
+  originalTo: number,
+  selectedText: string,
+  change: InlineFormatChange,
 ): SelectionRange {
-    const insertFromAbs = lineFrom + change.from;
-    const grew = change.insert.length > originalTo - originalFrom;
-    if (grew) {
-        const idx = change.insert.indexOf(selectedText);
-        if (idx !== -1) {
-            return EditorSelection.range(insertFromAbs + idx, insertFromAbs + idx + selectedText.length);
-        }
+  const insertFromAbs = lineFrom + change.from;
+  const grew = change.insert.length > originalTo - originalFrom;
+  if (grew) {
+    const idx = change.insert.indexOf(selectedText);
+    if (idx !== -1) {
+      return EditorSelection.range(
+        insertFromAbs + idx,
+        insertFromAbs + idx + selectedText.length,
+      );
     }
-    return EditorSelection.range(insertFromAbs, insertFromAbs + change.insert.length);
+  }
+  return EditorSelection.range(
+    insertFromAbs,
+    insertFromAbs + change.insert.length,
+  );
 }
 
 interface RangeToggle {
-    changes: { from: number; to: number; insert: string };
-    range: SelectionRange;
+  changes: { from: number; to: number; insert: string };
+  range: SelectionRange;
 }
 
 /** The toggle for one selection range, in original-document coordinates, or
  *  `null` when this range has nothing to toggle (no selection and no
  *  enclosing construct, or a selection spanning more than one line). */
-function rangeToggle(state: EditorState, range: SelectionRange, format: InlineFormat): RangeToggle | null {
-    const hadSelection = !range.empty;
+function rangeToggle(
+  state: EditorState,
+  range: SelectionRange,
+  format: InlineFormat,
+): RangeToggle | null {
+  const hadSelection = !range.empty;
 
-    let from = range.from;
-    let to = range.to;
-    if (!hadSelection) {
-        const enclosing = enclosingFormatRange(state, range.head, format);
-        if (!enclosing) {
-            return null;
-        }
-        from = enclosing.from;
-        to = enclosing.to;
+  let from = range.from;
+  let to = range.to;
+  if (!hadSelection) {
+    const enclosing = enclosingFormatRange(state, range.head, format);
+    if (!enclosing) {
+      return null;
     }
+    from = enclosing.from;
+    to = enclosing.to;
+  }
 
-    const line = state.doc.lineAt(from);
-    if (state.doc.lineAt(to).number !== line.number) {
-        return null;
-    }
+  const line = state.doc.lineAt(from);
+  if (state.doc.lineAt(to).number !== line.number) {
+    return null;
+  }
 
-    const selectedText = state.doc.sliceString(from, to);
-    const change = inlineFormatChange({
-        text: line.text,
-        from: from - line.from,
-        to: to - line.from,
-        format,
-    });
-    if (!change) {
-        return null;
-    }
+  const selectedText = state.doc.sliceString(from, to);
+  const change = inlineFormatChange({
+    text: line.text,
+    from: from - line.from,
+    to: to - line.from,
+    format,
+  });
+  if (!change) {
+    return null;
+  }
 
-    return {
-        changes: { from: line.from + change.from, to: line.from + change.to, insert: change.insert },
-        range: hadSelection
-            ? selectionCoveringSameText(line.from, from, to, selectedText, change)
-            : EditorSelection.cursor(line.from + change.selection),
-    };
+  return {
+    changes: {
+      from: line.from + change.from,
+      to: line.from + change.to,
+      insert: change.insert,
+    },
+    range: hadSelection
+      ? selectionCoveringSameText(line.from, from, to, selectedText, change)
+      : EditorSelection.cursor(line.from + change.selection),
+  };
 }
 
-function overlaps(a: { from: number; to: number }, b: { from: number; to: number }): boolean {
-    return a.from < b.to && b.from < a.to;
+function overlaps(
+  a: { from: number; to: number },
+  b: { from: number; to: number },
+): boolean {
+  return a.from < b.to && b.from < a.to;
 }
 
 /** Toggle `format` over every selection range (or, for a collapsed cursor,
  *  over the construct enclosing it). A `StateCommand`: returns `false`
  *  (nothing dispatched) when no range had anything to toggle. */
 export function toggleInlineFormat(format: InlineFormat): StateCommand {
-    return ({ state, dispatch }) => {
-        // Two cursors inside the SAME construct resolve to the same enclosing
-        // range and would each rewrite it — doubling the markers. The first
-        // one wins; the rest keep their (mapped) position.
-        const applied: { from: number; to: number }[] = [];
+  return ({ state, dispatch }) => {
+    // Two cursors inside the SAME construct resolve to the same enclosing
+    // range and would each rewrite it — doubling the markers. The first
+    // one wins; the rest keep their (mapped) position.
+    const applied: { from: number; to: number }[] = [];
 
-        const transaction = state.changeByRange((range) => {
-            const toggle = rangeToggle(state, range, format);
-            if (!toggle || applied.some((span) => overlaps(span, toggle.changes))) {
-                return { range };
-            }
-            applied.push(toggle.changes);
-            return toggle;
-        });
+    const transaction = state.changeByRange((range) => {
+      const toggle = rangeToggle(state, range, format);
+      if (!toggle || applied.some((span) => overlaps(span, toggle.changes))) {
+        return { range };
+      }
+      applied.push(toggle.changes);
+      return toggle;
+    });
 
-        if (applied.length === 0) {
-            return false;
-        }
+    if (applied.length === 0) {
+      return false;
+    }
 
-        dispatch(state.update(transaction, { scrollIntoView: true }));
-        return true;
-    };
+    dispatch(state.update(transaction, { scrollIntoView: true }));
+    return true;
+  };
 }

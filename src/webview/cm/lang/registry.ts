@@ -17,15 +17,15 @@
  * `markdown({ extensions: [GFM, ...markdownExtensions] })` — never here, so
  * this file stays a flat list with no cross-package ordering logic.
  */
-import type { MarkdownExtension } from '@lezer/markdown';
-import { mathExtension } from './math';
-import { footnotesExtension } from './footnotes';
-import { definitionListExtension } from './definitionList';
-import { frontmatterExtension } from './frontmatter';
+import type { MarkdownExtension } from "@lezer/markdown";
+import { definitionListExtension } from "./definitionList.ts";
+import { footnotesExtension } from "./footnotes.ts";
+import { frontmatterExtension } from "./frontmatter.ts";
+import { mathExtension } from "./math.ts";
 
 export const markdownExtensions: MarkdownExtension[] = [
-    mathExtension,
-    footnotesExtension,
-    definitionListExtension,
-    frontmatterExtension,
+  mathExtension,
+  footnotesExtension,
+  definitionListExtension,
+  frontmatterExtension,
 ];

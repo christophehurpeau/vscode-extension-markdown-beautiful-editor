@@ -4,7 +4,7 @@
  */
 
 /** The custom editor (`customEditors` in `package.json`). */
-export const markdownEditorViewType = 'markdown.beautifulEditor';
+export const markdownEditorViewType = "markdown.beautifulEditor";
 
 /**
  * The standalone diff tab (`src/editor/diffPanel.ts`).
@@ -16,4 +16,4 @@ export const markdownEditorViewType = 'markdown.beautifulEditor';
  * extension -- typically the user clicking through to a markdown custom
  * editor and back.
  */
-export const diffPanelViewType = 'markdown.beautifulEditor.diffPanel';
+export const diffPanelViewType = "markdown.beautifulEditor.diffPanel";

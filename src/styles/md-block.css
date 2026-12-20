@@ -39,49 +39,49 @@
    resolves to a neighbouring line. Use padding, which CM6 measures, and
    mirror any vertical padding onto the gutter element in cm-shell.css. */
 .cm-line.md-heading {
-    font-weight: 700;
+  font-weight: 700;
 }
 
 .cm-line.md-h1 {
-    font-size: 2em;
-    font-weight: 700;
-    color: var(--vscode-editor-foreground);
-    padding: 0.5em 0 0.3em 0;
+  font-size: 2em;
+  font-weight: 700;
+  color: var(--vscode-editor-foreground);
+  padding: 0.5em 0 0.3em 0;
 }
 
 .cm-line.md-h2 {
-    font-size: 1.6em;
-    font-weight: 600;
-    color: var(--vscode-editor-foreground);
-    padding: 0.4em 0 0.2em 0;
+  font-size: 1.6em;
+  font-weight: 600;
+  color: var(--vscode-editor-foreground);
+  padding: 0.4em 0 0.2em 0;
 }
 
 .cm-line.md-h3 {
-    font-size: 1.35em;
-    font-weight: 600;
-    color: var(--vscode-editor-foreground);
-    padding: 0.3em 0 0.15em 0;
+  font-size: 1.35em;
+  font-weight: 600;
+  color: var(--vscode-editor-foreground);
+  padding: 0.3em 0 0.15em 0;
 }
 
 .cm-line.md-h4 {
-    font-size: 1.2em;
-    font-weight: 600;
-    color: var(--vscode-editor-foreground);
-    padding: 0.2em 0 0.1em 0;
+  font-size: 1.2em;
+  font-weight: 600;
+  color: var(--vscode-editor-foreground);
+  padding: 0.2em 0 0.1em 0;
 }
 
 .cm-line.md-h5 {
-    font-size: 1.1em;
-    font-weight: 600;
-    color: var(--vscode-editor-foreground);
-    padding: 0.15em 0 0.08em 0;
+  font-size: 1.1em;
+  font-weight: 600;
+  color: var(--vscode-editor-foreground);
+  padding: 0.15em 0 0.08em 0;
 }
 
 .cm-line.md-h6 {
-    font-size: 1em;
-    font-weight: 600;
-    color: var(--vscode-descriptionForeground, #8b949e);
-    padding: 0.1em 0 0.05em 0;
+  font-size: 1em;
+  font-weight: 600;
+  color: var(--vscode-descriptionForeground, #8b949e);
+  padding: 0.1em 0 0.05em 0;
 }
 
 /* Setext headings (`Title` over `===`/`---`). `decorations.ts` keeps the
@@ -94,11 +94,11 @@
    CM6 forces the gutter row's height, so only padding-TOP moves a number
    off its baseline. */
 .cm-line.md-setext-title {
-    padding-bottom: 0;
+  padding-bottom: 0;
 }
 
 .cm-line.md-setext-underline {
-    padding-bottom: 0.3em;
+  padding-bottom: 0.3em;
 }
 
 /* --- WP-H below --- */
@@ -111,35 +111,38 @@
    same `Blockquote` node these rules do, see decorations/alerts.ts. */
 
 .cm-line.md-blockquote {
-    background: var(--mbe-quote-bg);
-    padding: 4px 12px;
-    border-left: 4px solid var(--vscode-textBlockQuote-border, #848d97);
-    color: var(--vscode-textBlockQuote-foreground, var(--vscode-editor-foreground));
+  background: var(--mbe-quote-bg);
+  padding: 4px 12px;
+  border-left: 4px solid var(--vscode-textBlockQuote-border, #848d97);
+  color: var(
+    --vscode-textBlockQuote-foreground,
+    var(--vscode-editor-foreground)
+  );
 }
 
 /* `blockquote-first`/`blockquote-last` mark the top/bottom line of the
    OUTERMOST blockquote in a (possibly nested) run — see
    decorations.ts's handleBlockquoteExtras. */
 .cm-line.blockquote-first.md-blockquote {
-    border-top-right-radius: 6px;
-    padding-top: 8px;
+  border-top-right-radius: 6px;
+  padding-top: 8px;
 }
 
 .cm-line.blockquote-last.md-blockquote {
-    border-bottom-right-radius: 6px;
-    padding-bottom: 8px;
+  border-bottom-right-radius: 6px;
+  padding-bottom: 8px;
 }
 
 .cm-line.md-quote-1 {
-    /* Base level */
+  /* Base level */
 }
 
 .cm-line.md-quote-2 {
-    padding-left: 1.5em;
+  padding-left: 1.5em;
 }
 
 .cm-line.md-quote-3 {
-    padding-left: 3em;
+  padding-left: 3em;
 }
 
 /* Fenced code — background/monospace on every line the fence spans
@@ -147,25 +150,25 @@
    tokens are never given an md-* class, see decorations.ts). Marker lines
    (the ``` lines) are additionally muted and get the rounded corners. */
 .cm-line.md-code-block {
-    background: var(--mbe-code-block-bg);
-    padding: 2px 16px;
-    font-size: 0.95em;
-    font-family: var(--mbe-font-mono);
-    color: var(--vscode-editor-foreground);
+  background: var(--mbe-code-block-bg);
+  padding: 2px 16px;
+  font-size: 0.95em;
+  font-family: var(--mbe-font-mono);
+  color: var(--vscode-editor-foreground);
 }
 
 .cm-line.md-code-block-first {
-    border-top-left-radius: 8px;
-    border-top-right-radius: 8px;
-    padding-top: 12px;
-    color: var(--vscode-editorLineNumber-foreground, #6e7681);
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  padding-top: 12px;
+  color: var(--vscode-editorLineNumber-foreground, #6e7681);
 }
 
 .cm-line.md-code-block-last {
-    border-bottom-left-radius: 8px;
-    border-bottom-right-radius: 8px;
-    padding-bottom: 12px;
-    color: var(--vscode-editorLineNumber-foreground, #6e7681);
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+  padding-bottom: 12px;
+  color: var(--vscode-editorLineNumber-foreground, #6e7681);
 }
 
 /* YAML frontmatter — the same shape as a fenced code block (background on
@@ -176,10 +179,10 @@
    Keep the font-size/font-family and the first/last padding in sync with
    the `.cm-gutterElement` mirrors in cm-shell.css. */
 .cm-line.md-frontmatter {
-    background: var(--mbe-frontmatter-bg);
-    padding: 1px 16px;
-    font-size: 0.9em;
-    font-family: var(--mbe-font-mono);
+  background: var(--mbe-frontmatter-bg);
+  padding: 1px 16px;
+  font-size: 0.9em;
+  font-family: var(--mbe-font-mono);
 }
 
 /* The gap above the block is a TRANSPARENT TOP BORDER, not a margin, and not
@@ -193,15 +196,15 @@
    background from painting underneath it. Mirrored onto the gutter element in
    cm-shell.css, like any other per-line vertical space. */
 .cm-line.md-frontmatter-first {
-    border-top: 8px solid transparent;
-    background-clip: padding-box;
-    border-top-left-radius: 8px;
-    border-top-right-radius: 8px;
-    padding-top: 10px;
+  border-top: 8px solid transparent;
+  background-clip: padding-box;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  padding-top: 10px;
 }
 
 .cm-line.md-frontmatter-last {
-    border-bottom-left-radius: 8px;
-    border-bottom-right-radius: 8px;
-    padding-bottom: 10px;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+  padding-bottom: 10px;
 }

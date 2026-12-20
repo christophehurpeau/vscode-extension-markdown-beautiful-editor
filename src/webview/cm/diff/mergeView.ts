@@ -32,34 +32,34 @@
  *   its modified side may be the git index or a commit, which cannot be
  *   written back through a `WorkspaceEdit`.
  */
-import { EditorState, type Extension } from '@codemirror/state';
-import { EditorView, keymap } from '@codemirror/view';
-import { history } from '@codemirror/commands';
-import { MergeView } from '@codemirror/merge';
-import { commonmarkLanguage, markdown } from '@codemirror/lang-markdown';
-import { GFM } from '@lezer/markdown';
-import { markdownExtensions as ourGrammarExtensions } from '../lang/registry';
-import { markdownDecorations } from '../decorations';
-import { markdownLineNumbers } from '../lineNumberGutter';
-import { markdownSearch } from '../search';
-import { multipleSelections } from '../multipleSelections';
-import { editingKeymap } from '../commands/indent';
-import { hasChanges } from '../../editor/diff';
+import { history } from "@codemirror/commands";
+import { commonmarkLanguage, markdown } from "@codemirror/lang-markdown";
+import { MergeView } from "@codemirror/merge";
+import { EditorState, type Extension } from "@codemirror/state";
+import { EditorView, keymap } from "@codemirror/view";
+import { GFM } from "@lezer/markdown";
+import { hasChanges } from "../../editor/diff.ts";
+import { editingKeymap } from "../commands/indent.ts";
+import { markdownDecorations } from "../decorations.ts";
+import { markdownExtensions as ourGrammarExtensions } from "../lang/registry.ts";
+import { markdownLineNumbers } from "../lineNumberGutter.ts";
+import { multipleSelections } from "../multipleSelections.ts";
+import { markdownSearch } from "../search.ts";
 
 export interface CreateMergeViewOptions {
-    parent: HTMLElement;
-    /** HEAD content — the `a` (left) pane. */
-    original: string;
-    /** Live document content at the moment diff mode was entered — the `b`
-     * (right) pane. */
-    modified: string;
-    /**
-     * Make the `b` pane a real editing surface (and enable revert controls).
-     * Only pass `true` when the caller wires its changes back to the host —
-     * an editable pane nothing syncs would silently drop the user's typing.
-     * Defaults to `false`.
-     */
-    editableModified?: boolean;
+  parent: HTMLElement;
+  /** HEAD content — the `a` (left) pane. */
+  original: string;
+  /** Live document content at the moment diff mode was entered — the `b`
+   * (right) pane. */
+  modified: string;
+  /**
+   * Make the `b` pane a real editing surface (and enable revert controls).
+   * Only pass `true` when the caller wires its changes back to the host —
+   * an editable pane nothing syncs would silently drop the user's typing.
+   * Defaults to `false`.
+   */
+  editableModified?: boolean;
 }
 
 /**
@@ -86,16 +86,16 @@ export interface CreateMergeViewOptions {
  * nodes, independent of `codeLanguages`.
  */
 const diffPresentationExtensions: Extension[] = [
-    markdown({
-        base: commonmarkLanguage,
-        // Same trap noted in `.claude/agents/cm6-migration.md`: GFM must go
-        // through `markdown()`'s `extensions` option, not
-        // `parser.configure({extensions:[GFM]})`, which is a silent no-op.
-        extensions: [GFM, ...ourGrammarExtensions],
-        completeHTMLTags: false,
-    }),
-    markdownLineNumbers(),
-    markdownDecorations,
+  markdown({
+    base: commonmarkLanguage,
+    // Same trap noted in `.claude/agents/cm6-migration.md`: GFM must go
+    // through `markdown()`'s `extensions` option, not
+    // `parser.configure({extensions:[GFM]})`, which is a silent no-op.
+    extensions: [GFM, ...ourGrammarExtensions],
+    completeHTMLTags: false,
+  }),
+  markdownLineNumbers(),
+  markdownDecorations,
 ];
 
 // A git revision has nowhere to be written back to, so `a` always uses this;
@@ -107,11 +107,11 @@ const diffPresentationExtensions: Extension[] = [
 // drops its replace row and the replace commands are no-ops — see
 // `../search.ts`.
 const readOnlyPaneExtensions: Extension[] = [
-    EditorState.readOnly.of(true),
-    EditorView.editable.of(false),
-    EditorView.lineWrapping,
-    markdownSearch,
-    ...diffPresentationExtensions,
+  EditorState.readOnly.of(true),
+  EditorView.editable.of(false),
+  EditorView.lineWrapping,
+  markdownSearch,
+  ...diffPresentationExtensions,
 ];
 
 /**
@@ -127,19 +127,19 @@ const readOnlyPaneExtensions: Extension[] = [
  * the cursors can then type.
  */
 const editablePaneExtensions: Extension[] = [
-    history(),
-    keymap.of(editingKeymap),
-    EditorView.lineWrapping,
-    markdownSearch,
-    multipleSelections,
-    ...diffPresentationExtensions,
+  history(),
+  keymap.of(editingKeymap),
+  EditorView.lineWrapping,
+  markdownSearch,
+  multipleSelections,
+  ...diffPresentationExtensions,
 ];
 
 export interface MergePaneOptions {
-    /** The original (`a`) pane. Never editable — it is a git revision. */
-    originalEditable: false;
-    modifiedEditable: boolean;
-    revertControls: 'a-to-b' | undefined;
+  /** The original (`a`) pane. Never editable — it is a git revision. */
+  originalEditable: false;
+  modifiedEditable: boolean;
+  revertControls: "a-to-b" | undefined;
 }
 
 /**
@@ -151,11 +151,11 @@ export interface MergePaneOptions {
  * ships a button that silently does nothing.
  */
 export function mergePaneOptions(editableModified: boolean): MergePaneOptions {
-    return {
-        originalEditable: false,
-        modifiedEditable: editableModified,
-        revertControls: editableModified ? 'a-to-b' : undefined,
-    };
+  return {
+    originalEditable: false,
+    modifiedEditable: editableModified,
+    revertControls: editableModified ? "a-to-b" : undefined,
+  };
 }
 
 /**
@@ -174,57 +174,62 @@ export function mergePaneOptions(editableModified: boolean): MergePaneOptions {
  * copies the original (left) chunk into the modified (right) pane.
  */
 function createRevertControl(): HTMLElement {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'cm-merge-revert-btn';
-    button.textContent = '→';
-    button.title = 'Revert this chunk to the original';
-    button.setAttribute('aria-label', 'Revert this chunk to the original');
-    return button;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "cm-merge-revert-btn";
+  button.textContent = "→";
+  button.title = "Revert this chunk to the original";
+  button.setAttribute("aria-label", "Revert this chunk to the original");
+  return button;
 }
 
 export function createMergeView({
-    parent,
-    original,
-    modified,
-    editableModified = false,
+  parent,
+  original,
+  modified,
+  editableModified = false,
 }: CreateMergeViewOptions): MergeView {
-    const panes = mergePaneOptions(editableModified);
+  const panes = mergePaneOptions(editableModified);
 
-    return new MergeView({
-        parent,
-        a: { doc: original, extensions: readOnlyPaneExtensions },
-        b: { doc: modified, extensions: panes.modifiedEditable ? editablePaneExtensions : readOnlyPaneExtensions },
-        gutter: true,
-        highlightChanges: true,
-        revertControls: panes.revertControls,
-        renderRevertControl: panes.revertControls ? createRevertControl : undefined,
-        // Long unchanged stretches fold behind a "$N unchanged lines"
-        // widget (default margin/minSize). The old diff view always
-        // rendered every line; this is a genuine new capability, not lost
-        // parity, and matters here because `MergeView` disables CM6's
-        // viewport virtualization for its panes (verified in
-        // node_modules/@codemirror/merge/dist/index.js's `baseTheme`:
-        // `.cm-scroller` is forced `height: auto`), so without it a large
-        // document renders its full line count as real DOM on every open.
-        collapseUnchanged: {},
-    });
+  return new MergeView({
+    parent,
+    a: { doc: original, extensions: readOnlyPaneExtensions },
+    b: {
+      doc: modified,
+      extensions: panes.modifiedEditable
+        ? editablePaneExtensions
+        : readOnlyPaneExtensions,
+    },
+    gutter: true,
+    highlightChanges: true,
+    revertControls: panes.revertControls,
+    renderRevertControl: panes.revertControls ? createRevertControl : undefined,
+    // Long unchanged stretches fold behind a "$N unchanged lines"
+    // widget (default margin/minSize). The old diff view always
+    // rendered every line; this is a genuine new capability, not lost
+    // parity, and matters here because `MergeView` disables CM6's
+    // viewport virtualization for its panes (verified in
+    // node_modules/@codemirror/merge/dist/index.js's `baseTheme`:
+    // `.cm-scroller` is forced `height: auto`), so without it a large
+    // document renders its full line count as real DOM on every open.
+    collapseUnchanged: {},
+  });
 }
 
 export type DiffModeTransition =
-    | { action: 'open'; original: string; modified: string }
-    | { action: 'close' }
-    | { action: 'skip'; reason: 'no-changes' };
+  | { action: "open"; original: string; modified: string }
+  | { action: "close" }
+  | { action: "skip"; reason: "no-changes" };
 
 export interface PlanToggleDiffOptions {
-    /** Whether diff mode is currently showing. */
-    active: boolean;
-    /** HEAD content carried by the host's `toggleDiff` message. */
-    originalVersionContent: string;
-    /** The live document's current text (`view.state.doc.toString()`),
-     * read fresh at toggle time — never a value cached from an earlier
-     * message, so a toggle can't act on stale content. */
-    currentContent: string;
+  /** Whether diff mode is currently showing. */
+  active: boolean;
+  /** HEAD content carried by the host's `toggleDiff` message. */
+  originalVersionContent: string;
+  /** The live document's current text (`view.state.doc.toString()`),
+   * read fresh at toggle time — never a value cached from an earlier
+   * message, so a toggle can't act on stale content. */
+  currentContent: string;
 }
 
 /**
@@ -242,15 +247,19 @@ export interface PlanToggleDiffOptions {
  * check for.
  */
 export function planToggleDiff({
-    active,
-    originalVersionContent,
-    currentContent,
+  active,
+  originalVersionContent,
+  currentContent,
 }: PlanToggleDiffOptions): DiffModeTransition {
-    if (active) {
-        return { action: 'close' };
-    }
-    if (!hasChanges(originalVersionContent, currentContent)) {
-        return { action: 'skip', reason: 'no-changes' };
-    }
-    return { action: 'open', original: originalVersionContent, modified: currentContent };
+  if (active) {
+    return { action: "close" };
+  }
+  if (!hasChanges(originalVersionContent, currentContent)) {
+    return { action: "skip", reason: "no-changes" };
+  }
+  return {
+    action: "open",
+    original: originalVersionContent,
+    modified: currentContent,
+  };
 }

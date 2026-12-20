@@ -8,17 +8,17 @@
  * and the collapsed-cursor case in `./inlineFormat.ts` (old lines ~623-633:
  * toggling with no selection acts on the whole enclosing construct).
  */
-import { syntaxTree } from '@codemirror/language';
-import type { EditorState } from '@codemirror/state';
-import type { SyntaxNode } from '@lezer/common';
-import type { InlineFormat } from '../../../shared/inlineFormat';
+import { syntaxTree } from "@codemirror/language";
+import type { EditorState } from "@codemirror/state";
+import type { SyntaxNode } from "@lezer/common";
+import type { InlineFormat } from "../../../shared/inlineFormat.ts";
 
 export interface FormattingAtCursor {
-    bold: boolean;
-    italic: boolean;
-    code: boolean;
-    strikethrough: boolean;
-    link: boolean;
+  bold: boolean;
+  italic: boolean;
+  code: boolean;
+  strikethrough: boolean;
+  link: boolean;
 }
 
 /**
@@ -28,29 +28,38 @@ export interface FormattingAtCursor {
  * needed: walking every ancestor naturally sets both flags.
  */
 const FORMAT_NODE_NAMES: Readonly<Record<string, InlineFormat>> = {
-    StrongEmphasis: 'bold',
-    Emphasis: 'italic',
-    InlineCode: 'code',
-    Strikethrough: 'strikethrough',
-    Link: 'link',
+  StrongEmphasis: "bold",
+  Emphasis: "italic",
+  InlineCode: "code",
+  Strikethrough: "strikethrough",
+  Link: "link",
 };
 
 function formatForNode(node: SyntaxNode): InlineFormat | null {
-    return FORMAT_NODE_NAMES[node.name] ?? null;
+  return FORMAT_NODE_NAMES[node.name] ?? null;
 }
 
 /** Which inline formats are active at `pos` (drives toolbar button state). */
-export function formattingAt(state: EditorState, pos: number): FormattingAtCursor {
-    const result: FormattingAtCursor = { bold: false, italic: false, code: false, strikethrough: false, link: false };
-    let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1);
-    while (node) {
-        const format = formatForNode(node);
-        if (format) {
-            result[format] = true;
-        }
-        node = node.parent;
+export function formattingAt(
+  state: EditorState,
+  pos: number,
+): FormattingAtCursor {
+  const result: FormattingAtCursor = {
+    bold: false,
+    italic: false,
+    code: false,
+    strikethrough: false,
+    link: false,
+  };
+  let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1);
+  while (node) {
+    const format = formatForNode(node);
+    if (format) {
+      result[format] = true;
     }
-    return result;
+    node = node.parent;
+  }
+  return result;
 }
 
 /**
@@ -61,16 +70,16 @@ export function formattingAt(state: EditorState, pos: number): FormattingAtCurso
  * behavior used to seed a toggle when the cursor is collapsed.
  */
 export function enclosingFormatRange(
-    state: EditorState,
-    pos: number,
-    format: InlineFormat
+  state: EditorState,
+  pos: number,
+  format: InlineFormat,
 ): { from: number; to: number } | null {
-    let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1);
-    while (node) {
-        if (formatForNode(node) === format) {
-            return { from: node.from, to: node.to };
-        }
-        node = node.parent;
+  let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1);
+  while (node) {
+    if (formatForNode(node) === format) {
+      return { from: node.from, to: node.to };
     }
-    return null;
+    node = node.parent;
+  }
+  return null;
 }

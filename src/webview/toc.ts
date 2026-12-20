@@ -1,11 +1,11 @@
-import { escapeHtml } from '../shared/escapeHtml';
+import { escapeHtml } from "../shared/escapeHtml.ts";
 
 export interface TocHeading {
-    level: number;
-    text: string;
+  level: number;
+  text: string;
 }
 
-const HEADING_RE = /^(#{1,6})\s+(.*)$/;
+const HEADING_RE = /^(#{1,6})\s+((?:\S.*)?)$/;
 
 /**
  * Whether a line is a heading that appears in the TOC.
@@ -16,8 +16,8 @@ const HEADING_RE = /^(#{1,6})\s+(.*)$/;
  * never diverge from the line-counting walk (e.g. a bare `# ` is ignored by both).
  */
 export function isTocHeadingLine(text: string): boolean {
-    const match = text.match(HEADING_RE);
-    return match !== null && match[2].trim().length > 0;
+  const headingText = HEADING_RE.exec(text)?.[2];
+  return headingText !== undefined && headingText.trim().length > 0;
 }
 
 /**
@@ -27,14 +27,14 @@ export function isTocHeadingLine(text: string): boolean {
  * `# `) are skipped, matching the previous TOC behaviour.
  */
 export function extractHeadingsFromMarkdown(markdown: string): TocHeading[] {
-    const headings: TocHeading[] = [];
-    for (const line of markdown.split('\n')) {
-        const match = line.match(HEADING_RE);
-        if (match && match[2].trim()) {
-            headings.push({ level: match[1].length, text: match[2] });
-        }
+  const headings: TocHeading[] = [];
+  for (const line of markdown.split("\n")) {
+    const [, hashes, text] = HEADING_RE.exec(line) ?? [];
+    if (hashes !== undefined && text?.trim()) {
+      headings.push({ level: hashes.length, text });
     }
-    return headings;
+  }
+  return headings;
 }
 
 /**
@@ -45,51 +45,53 @@ export function extractHeadingsFromMarkdown(markdown: string): TocHeading[] {
  * offset by the sidebar width when it is shown).
  */
 export function setTocVisible(visible: boolean): void {
-    document.body.classList.toggle('toc-hidden', !visible);
+  document.body.classList.toggle("toc-hidden", !visible);
 
-    const toggleButton = document.getElementById('toc-toggle-btn');
-    if (toggleButton) {
-        toggleButton.classList.toggle('active', visible);
-        toggleButton.setAttribute('aria-pressed', String(visible));
-        toggleButton.title = visible ? 'Hide Table of Contents' : 'Show Table of Contents';
-    }
+  const toggleButton = document.getElementById("toc-toggle-btn");
+  if (toggleButton) {
+    toggleButton.classList.toggle("active", visible);
+    toggleButton.setAttribute("aria-pressed", String(visible));
+    toggleButton.title = visible
+      ? "Hide Table of Contents"
+      : "Show Table of Contents";
+  }
 }
 
 // Render TOC to the sidebar
 export function updateToc(headings: TocHeading[]): void {
-    const tocContainer = document.getElementById('toc');
-    if (!tocContainer) {
-        return;
-    }
+  const tocContainer = document.getElementById("toc");
+  if (!tocContainer) {
+    return;
+  }
 
-    if (headings.length === 0) {
-        tocContainer.innerHTML = `
+  if (headings.length === 0) {
+    tocContainer.innerHTML = `
             <div class="toc-title">Contents</div>
             <div class="toc-empty">No headings yet</div>
         `;
-        return;
-    }
+    return;
+  }
 
-    const listItems = headings
-        .map((heading, index) => {
-            return `
+  const listItems = headings
+    .map((heading, index) => {
+      return `
             <li class="toc-item toc-level-${heading.level}">
                 <a href="#" class="toc-link" data-heading-index="${index}" title="${escapeHtml(heading.text)}">
                     ${escapeHtml(heading.text)}
                 </a>
             </li>
         `;
-        })
-        .join('');
+    })
+    .join("");
 
-    tocContainer.innerHTML = `
+  tocContainer.innerHTML = `
         <div class="toc-title">Contents</div>
         <ul class="toc-list">${listItems}</ul>
     `;
 
-    // No per-link click handlers here: cm/ui/tocPanel.ts installs a single
-    // delegated handler on the container, which survives this innerHTML
-    // rewrite instead of needing re-attaching on every TOC update.
+  // No per-link click handlers here: cm/ui/tocPanel.ts installs a single
+  // delegated handler on the container, which survives this innerHTML
+  // rewrite instead of needing re-attaching on every TOC update.
 }
 
 /**
@@ -98,13 +100,13 @@ export function updateToc(headings: TocHeading[]): void {
  * `[label](url)` links to their label.
  */
 export function stripInlineMarkdown(text: string): string {
-    return (
-        text
-            // links: [label](url) -> label
-            .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-            // bold/italic/strikethrough markers and inline code backticks
-            .replace(/(\*\*|__|\*|_|~~|`)/g, '')
-    );
+  return (
+    text
+      // links: [label](url) -> label
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      // bold/italic/strikethrough markers and inline code backticks
+      .replace(/(\*\*|__|[*_`]|~~)/g, "")
+  );
 }
 
 /**
@@ -115,14 +117,14 @@ export function stripInlineMarkdown(text: string): string {
  * Pure (no DOM) so it can be unit-tested directly.
  */
 export function slugify(text: string): string {
-    return (
-        stripInlineMarkdown(text)
-            .trim()
-            .toLowerCase()
-            // remove anything that isn't a word char (incl. unicode letters), space or hyphen
-            .replace(/[^\p{L}\p{N} \-]/gu, '')
-            .replace(/\s+/g, '-')
-    );
+  return (
+    stripInlineMarkdown(text)
+      .trim()
+      .toLowerCase()
+      // remove anything that isn't a word char (incl. unicode letters), space or hyphen
+      .replace(/[^\p{L}\p{N} -]/gu, "")
+      .replace(/\s+/g, "-")
+  );
 }
 
 /**
@@ -133,13 +135,13 @@ export function slugify(text: string): string {
  * Pure (no DOM) so it can be unit-tested directly.
  */
 export function computeHeadingSlugs(headings: TocHeading[]): string[] {
-    const seen = new Map<string, number>();
-    return headings.map((heading) => {
-        const base = slugify(heading.text);
-        const count = seen.get(base) ?? 0;
-        seen.set(base, count + 1);
-        return count === 0 ? base : `${base}-${count}`;
-    });
+  const seen = new Map<string, number>();
+  return headings.map((heading) => {
+    const base = slugify(heading.text);
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    return count === 0 ? base : `${base}-${count}`;
+  });
 }
 
 /**
@@ -150,11 +152,14 @@ export function computeHeadingSlugs(headings: TocHeading[]): string[] {
  *
  * Pure (no DOM) so it can be unit-tested directly.
  */
-export function findHeadingIndexBySlug(headings: TocHeading[], slug: string): number | null {
-    const target = slug.toLowerCase();
-    const slugs = computeHeadingSlugs(headings);
-    const index = slugs.indexOf(target);
-    return index === -1 ? null : index;
+export function findHeadingIndexBySlug(
+  headings: TocHeading[],
+  slug: string,
+): number | null {
+  const target = slug.toLowerCase();
+  const slugs = computeHeadingSlugs(headings);
+  const index = slugs.indexOf(target);
+  return index === -1 ? null : index;
 }
 
 /**
@@ -164,17 +169,20 @@ export function findHeadingIndexBySlug(headings: TocHeading[], slug: string): nu
  * `.line-content` text contents of each editor line, in order. Returns the
  * line index of the Nth heading, or null if there is no such heading.
  */
-export function findHeadingLineIndex(lineTexts: string[], headingIndex: number): number | null {
-    let headingCount = 0;
-    for (let i = 0; i < lineTexts.length; i++) {
-        if (isTocHeadingLine(lineTexts[i])) {
-            if (headingCount === headingIndex) {
-                return i;
-            }
-            headingCount++;
-        }
+export function findHeadingLineIndex(
+  lineTexts: string[],
+  headingIndex: number,
+): number | null {
+  let headingCount = 0;
+  for (const [i, lineText] of lineTexts.entries()) {
+    if (isTocHeadingLine(lineText)) {
+      if (headingCount === headingIndex) {
+        return i;
+      }
+      headingCount++;
     }
-    return null;
+  }
+  return null;
 }
 
 // The DOM half of this module -- scrollToHeading/setupScrollSpy/

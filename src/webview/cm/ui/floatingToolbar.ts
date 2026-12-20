@@ -28,31 +28,48 @@
  * (`offsetWidth`/`offsetHeight`) rather than hardcoded (the old 160x36),
  * so the position math keeps tracking reality if the markup or CSS changes.
  */
-import { StateEffect, type EditorState } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
-import { formattingAt, type FormattingAtCursor } from '../commands/formattingAt';
-import { toggleInlineFormat } from '../commands/inlineFormat';
-import { floatingToolbarPosition, type ToolbarAnchorRect } from '../../../shared/floatingToolbarPosition';
-import { isInlineFormat } from '../../../shared/inlineFormat';
-import { performClickAction, resolveOpenAffordance, type OpenAffordance, type VscodeApi } from './chrome';
+import { type EditorState, StateEffect } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import {
+  type ToolbarAnchorRect,
+  floatingToolbarPosition,
+} from "../../../shared/floatingToolbarPosition.ts";
+import { isInlineFormat } from "../../../shared/inlineFormat.ts";
+import {
+  type FormattingAtCursor,
+  formattingAt,
+} from "../commands/formattingAt.ts";
+import { toggleInlineFormat } from "../commands/inlineFormat.ts";
+import {
+  type OpenAffordance,
+  type VscodeApi,
+  performClickAction,
+  resolveOpenAffordance,
+} from "./chrome.ts";
 
 export interface FloatingToolbarController {
-    destroy(): void;
+  destroy: () => void;
 }
 
-export type FloatingToolbarAlign = 'center' | 'start';
+export type FloatingToolbarAlign = "center" | "start";
 
 export interface FloatingToolbarDecision {
-    show: boolean;
-    anchorFrom: number;
-    anchorTo: number;
-    align: FloatingToolbarAlign;
-    formatting: FormattingAtCursor;
-    openAffordance: OpenAffordance | null;
+  show: boolean;
+  anchorFrom: number;
+  anchorTo: number;
+  align: FloatingToolbarAlign;
+  formatting: FormattingAtCursor;
+  openAffordance: OpenAffordance | null;
 }
 
 function hasAnyFormatting(formatting: FormattingAtCursor): boolean {
-    return formatting.bold || formatting.italic || formatting.code || formatting.strikethrough || formatting.link;
+  return (
+    formatting.bold ||
+    formatting.italic ||
+    formatting.code ||
+    formatting.strikethrough ||
+    formatting.link
+  );
 }
 
 /**
@@ -78,174 +95,202 @@ function hasAnyFormatting(formatting: FormattingAtCursor): boolean {
  * this the toolbar would never appear on them — and the open button is
  * precisely what they need it for.
  */
-export function decideFloatingToolbar(state: EditorState): FloatingToolbarDecision {
-    const selection = state.selection.main;
+export function decideFloatingToolbar(
+  state: EditorState,
+): FloatingToolbarDecision {
+  const selection = state.selection.main;
 
-    if (selection.empty) {
-        const formatting = formattingAt(state, selection.head);
-        const openAffordance = resolveOpenAffordance(state, selection.head);
-        return {
-            show: hasAnyFormatting(formatting) || openAffordance !== null,
-            anchorFrom: selection.head,
-            anchorTo: selection.head,
-            align: 'start',
-            formatting,
-            openAffordance,
-        };
-    }
-
+  if (selection.empty) {
+    const formatting = formattingAt(state, selection.head);
+    const openAffordance = resolveOpenAffordance(state, selection.head);
     return {
-        show: true,
-        anchorFrom: selection.from,
-        anchorTo: selection.to,
-        align: 'center',
-        formatting: formattingAt(state, selection.from),
-        openAffordance: resolveOpenAffordance(state, selection.from),
+      show: hasAnyFormatting(formatting) || openAffordance !== null,
+      anchorFrom: selection.head,
+      anchorTo: selection.head,
+      align: "start",
+      formatting,
+      openAffordance,
     };
+  }
+
+  return {
+    show: true,
+    anchorFrom: selection.from,
+    anchorTo: selection.to,
+    align: "center",
+    formatting: formattingAt(state, selection.from),
+    openAffordance: resolveOpenAffordance(state, selection.from),
+  };
 }
 
 const edgeGap = 8;
 const tocWidth = 200;
 
 function minLeftForToc(): number {
-    return document.body.classList.contains('toc-hidden') ? edgeGap : tocWidth + edgeGap;
+  return document.body.classList.contains("toc-hidden")
+    ? edgeGap
+    : tocWidth + edgeGap;
 }
 
-function anchorRect(view: EditorView, from: number, to: number): ToolbarAnchorRect | null {
-    const start = view.coordsAtPos(from);
-    const end = view.coordsAtPos(to);
-    if (!start || !end) {
-        return null;
-    }
-    const left = Math.min(start.left, end.left);
-    const right = Math.max(start.right, end.right);
-    return { left, top: Math.min(start.top, end.top), bottom: Math.max(start.bottom, end.bottom), width: right - left };
+function anchorRect(
+  view: EditorView,
+  from: number,
+  to: number,
+): ToolbarAnchorRect | null {
+  const start = view.coordsAtPos(from);
+  const end = view.coordsAtPos(to);
+  if (!start || !end) {
+    return null;
+  }
+  const left = Math.min(start.left, end.left);
+  const right = Math.max(start.right, end.right);
+  return {
+    left,
+    top: Math.min(start.top, end.top),
+    bottom: Math.max(start.bottom, end.bottom),
+    width: right - left,
+  };
 }
 
 export function initFloatingToolbar(
-    view: EditorView,
-    toolbarEl: HTMLElement,
-    vscodeApi?: VscodeApi
+  view: EditorView,
+  toolbarEl: HTMLElement,
+  vscodeApi?: VscodeApi,
 ): FloatingToolbarController {
-    const buttons = Array.from(toolbarEl.querySelectorAll<HTMLButtonElement>('button[data-format]'));
-    const openButton = toolbarEl.querySelector<HTMLButtonElement>('button[data-action="open-link"]');
+  const buttons = [
+    ...toolbarEl.querySelectorAll<HTMLButtonElement>("button[data-format]"),
+  ];
+  const openButton = toolbarEl.querySelector<HTMLButtonElement>(
+    'button[data-action="open-link"]',
+  );
 
-    function setActiveStates(formatting: FormattingAtCursor): void {
-        for (const button of buttons) {
-            const format = button.dataset.format;
-            button.classList.toggle('active', !!format && isInlineFormat(format) && formatting[format]);
-        }
+  function setActiveStates(formatting: FormattingAtCursor): void {
+    for (const button of buttons) {
+      const format = button.dataset.format;
+      button.classList.toggle(
+        "active",
+        !!format && isInlineFormat(format) && formatting[format],
+      );
     }
+  }
 
-    /** `style.display`, not the `hidden` attribute: `.formatting-toolbar button`
-     *  sets `display: flex`, which would win over `[hidden]`. Runs before
-     *  `positionAt`, whose `offsetWidth` measurement must see the final row. */
-    function setOpenButtonState(openAffordance: OpenAffordance | null): void {
-        if (!openButton) {
-            return;
-        }
-        openButton.style.display = openAffordance ? '' : 'none';
-        if (openAffordance) {
-            openButton.title = `${openAffordance.label} (⌘Click)`;
-        }
+  /** `style.display`, not the `hidden` attribute: `.formatting-toolbar button`
+   *  sets `display: flex`, which would win over `[hidden]`. Runs before
+   *  `positionAt`, whose `offsetWidth` measurement must see the final row. */
+  function setOpenButtonState(openAffordance: OpenAffordance | null): void {
+    if (!openButton) {
+      return;
     }
-
-    function hide(): void {
-        toolbarEl.style.display = 'none';
+    openButton.style.display = openAffordance ? "" : "none";
+    if (openAffordance) {
+      openButton.title = `${openAffordance.label} (⌘Click)`;
     }
+  }
 
-    function positionAt(rect: ToolbarAnchorRect, align: FloatingToolbarAlign): void {
-        // Measure off-screen first: the toolbar starts at `display: none`,
-        // and swapping straight to its final `left`/`top` would otherwise
-        // flash at the layout's default (0, 0) for a frame.
-        toolbarEl.style.visibility = 'hidden';
-        toolbarEl.style.display = 'flex';
-        const { offsetWidth: toolbarWidth, offsetHeight: toolbarHeight } = toolbarEl;
+  function hide(): void {
+    toolbarEl.style.display = "none";
+  }
 
-        const { left, top } = floatingToolbarPosition(rect, {
-            toolbarWidth,
-            toolbarHeight,
-            viewportWidth: window.innerWidth,
-            minLeft: minLeftForToc(),
-            align,
-        });
+  function positionAt(
+    rect: ToolbarAnchorRect,
+    align: FloatingToolbarAlign,
+  ): void {
+    // Measure off-screen first: the toolbar starts at `display: none`,
+    // and swapping straight to its final `left`/`top` would otherwise
+    // flash at the layout's default (0, 0) for a frame.
+    toolbarEl.style.visibility = "hidden";
+    toolbarEl.style.display = "flex";
+    const { offsetWidth: toolbarWidth, offsetHeight: toolbarHeight } =
+      toolbarEl;
 
-        toolbarEl.style.left = `${left}px`;
-        toolbarEl.style.top = `${top}px`;
-        toolbarEl.style.visibility = 'visible';
-    }
-
-    function refresh(): void {
-        if (!view.hasFocus) {
-            hide();
-            return;
-        }
-
-        const decision = decideFloatingToolbar(view.state);
-        if (!decision.show) {
-            hide();
-            return;
-        }
-
-        const rect = anchorRect(view, decision.anchorFrom, decision.anchorTo);
-        if (!rect) {
-            hide();
-            return;
-        }
-
-        setActiveStates(decision.formatting);
-        setOpenButtonState(decision.openAffordance);
-        positionAt(rect, decision.align);
-    }
-
-    function onMouseDown(event: MouseEvent): void {
-        // Without this, mousedown on a button fires (and steals focus/the
-        // selection away from the editor) before its click does.
-        event.preventDefault();
-    }
-
-    function onClick(event: MouseEvent): void {
-        const target = event.target as HTMLElement;
-
-        if (target.closest('button[data-action="open-link"]')) {
-            // Recomputed from the live state rather than reusing the last
-            // decision: the document may have changed since `refresh`.
-            const affordance = resolveOpenAffordance(view.state, view.state.selection.main.from);
-            if (affordance) {
-                performClickAction(view, vscodeApi ?? null, affordance.action);
-            }
-            view.focus();
-            return;
-        }
-
-        const format = target.closest<HTMLButtonElement>('button[data-format]')?.dataset.format;
-        if (!format || !isInlineFormat(format)) {
-            return;
-        }
-        toggleInlineFormat(format)({ state: view.state, dispatch: view.dispatch });
-        view.focus();
-    }
-
-    toolbarEl.addEventListener('mousedown', onMouseDown);
-    toolbarEl.addEventListener('click', onClick);
-
-    view.dispatch({
-        effects: StateEffect.appendConfig.of(
-            EditorView.updateListener.of((update) => {
-                if (update.selectionSet || update.docChanged || update.focusChanged) {
-                    refresh();
-                }
-            })
-        ),
+    const { left, top } = floatingToolbarPosition(rect, {
+      toolbarWidth,
+      toolbarHeight,
+      viewportWidth: window.innerWidth,
+      minLeft: minLeftForToc(),
+      align,
     });
 
-    hide();
+    toolbarEl.style.left = `${left}px`;
+    toolbarEl.style.top = `${top}px`;
+    toolbarEl.style.visibility = "visible";
+  }
 
-    return {
-        destroy(): void {
-            toolbarEl.removeEventListener('mousedown', onMouseDown);
-            toolbarEl.removeEventListener('click', onClick);
-            hide();
-        },
-    };
+  function refresh(): void {
+    if (!view.hasFocus) {
+      hide();
+      return;
+    }
+
+    const decision = decideFloatingToolbar(view.state);
+    if (!decision.show) {
+      hide();
+      return;
+    }
+
+    const rect = anchorRect(view, decision.anchorFrom, decision.anchorTo);
+    if (!rect) {
+      hide();
+      return;
+    }
+
+    setActiveStates(decision.formatting);
+    setOpenButtonState(decision.openAffordance);
+    positionAt(rect, decision.align);
+  }
+
+  function onMouseDown(event: MouseEvent): void {
+    // Without this, mousedown on a button fires (and steals focus/the
+    // selection away from the editor) before its click does.
+    event.preventDefault();
+  }
+
+  function onClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+
+    if (target.closest('button[data-action="open-link"]')) {
+      // Recomputed from the live state rather than reusing the last
+      // decision: the document may have changed since `refresh`.
+      const affordance = resolveOpenAffordance(
+        view.state,
+        view.state.selection.main.from,
+      );
+      if (affordance) {
+        performClickAction(view, vscodeApi ?? null, affordance.action);
+      }
+      view.focus();
+      return;
+    }
+
+    const format = target.closest<HTMLButtonElement>("button[data-format]")
+      ?.dataset.format;
+    if (!format || !isInlineFormat(format)) {
+      return;
+    }
+    toggleInlineFormat(format)({ state: view.state, dispatch: view.dispatch });
+    view.focus();
+  }
+
+  toolbarEl.addEventListener("mousedown", onMouseDown);
+  toolbarEl.addEventListener("click", onClick);
+
+  view.dispatch({
+    effects: StateEffect.appendConfig.of(
+      EditorView.updateListener.of((update) => {
+        if (update.selectionSet || update.docChanged || update.focusChanged) {
+          refresh();
+        }
+      }),
+    ),
+  });
+
+  hide();
+
+  return {
+    destroy(): void {
+      toolbarEl.removeEventListener("mousedown", onMouseDown);
+      toolbarEl.removeEventListener("click", onClick);
+      hide();
+    },
+  };
 }

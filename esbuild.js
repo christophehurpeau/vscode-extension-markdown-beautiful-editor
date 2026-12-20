@@ -1,103 +1,118 @@
-const esbuild = require('esbuild');
-const fs = require('fs');
-const path = require('path');
+import fs from "node:fs";
+import path from "node:path";
+import esbuild from "esbuild";
 
-const production = process.argv.includes('--production');
-const watch = process.argv.includes('--watch');
+const production = process.argv.includes("--production");
+const watch = process.argv.includes("--watch");
+const integrationTests = process.argv.includes("--integration-tests");
 
-/**
- * @type {import('esbuild').Plugin}
- */
+const rootDir = import.meta.dirname;
+const integrationTestsDir = path.join(rootDir, "src/test/integration");
+
+/** @type {import('esbuild').Plugin} */
 const esbuildProblemMatcherPlugin = {
-    name: 'esbuild-problem-matcher',
-    setup(build) {
-        build.onStart(() => {
-            console.log('[watch] build started');
-        });
-        build.onEnd((result) => {
-            result.errors.forEach(({ text, location }) => {
-                console.error(`✘ [ERROR] ${text}`);
-                if (location) {
-                    console.error(`    ${location.file}:${location.line}:${location.column}:`);
-                }
-            });
-            console.log('[watch] build finished');
-        });
-    },
+  name: "esbuild-problem-matcher",
+  setup(build) {
+    build.onStart(() => {
+      console.log("[watch] build started");
+    });
+    build.onEnd((result) => {
+      for (const { text, location } of result.errors) {
+        console.error(`✘ [ERROR] ${text}`);
+        if (location) {
+          console.error(
+            `    ${location.file}:${location.line}:${location.column}:`,
+          );
+        }
+      }
+      console.log("[watch] build finished");
+    });
+  },
 };
 
-/**
- * Plugin to copy CSS files to dist
- * @type {import('esbuild').Plugin}
- */
+/** @type {import('esbuild').Plugin} */
 const copyCssPlugin = {
-    name: 'copy-css',
-    setup(build) {
-        build.onEnd(() => {
-            const srcDir = path.join(__dirname, 'src', 'styles');
-            const distDir = path.join(__dirname, 'dist');
+  name: "copy-css",
+  setup(build) {
+    build.onEnd(() => {
+      const srcDir = path.join(rootDir, "src", "styles");
+      const distDir = path.join(rootDir, "dist");
 
-            // Ensure dist directory exists
-            if (!fs.existsSync(distDir)) {
-                fs.mkdirSync(distDir, { recursive: true });
-            }
+      fs.mkdirSync(distDir, { recursive: true });
+      if (!fs.existsSync(srcDir)) return;
 
-            // Copy CSS files
-            if (fs.existsSync(srcDir)) {
-                const files = fs.readdirSync(srcDir);
-                files.forEach((file) => {
-                    if (file.endsWith('.css')) {
-                        const src = path.join(srcDir, file);
-                        const dest = path.join(distDir, file);
-                        fs.copyFileSync(src, dest);
-                        console.log(`Copied ${file} to dist/`);
-                    }
-                });
-            }
-        });
-    },
+      for (const file of fs.readdirSync(srcDir)) {
+        if (!file.endsWith(".css")) continue;
+        fs.copyFileSync(path.join(srcDir, file), path.join(distDir, file));
+        console.log(`Copied ${file} to dist/`);
+      }
+    });
+  },
 };
 
-async function main() {
-    // Build extension (Node.js, CommonJS)
-    const extensionCtx = await esbuild.context({
-        entryPoints: ['src/extension.ts'],
-        bundle: true,
-        format: 'cjs',
-        minify: production,
-        sourcemap: !production,
-        sourcesContent: false,
-        platform: 'node',
-        outfile: 'dist/extension.js',
-        external: ['vscode'],
-        logLevel: 'silent',
-        plugins: [esbuildProblemMatcherPlugin],
-    });
+/** @type {import('esbuild').BuildOptions} */
+const sharedOptions = {
+  bundle: true,
+  minify: production,
+  sourcemap: !production,
+  sourcesContent: false,
+  logLevel: "silent",
+};
 
-    // Build webview (Browser, IIFE)
-    const webviewCtx = await esbuild.context({
-        entryPoints: ['src/webview/main.ts'],
-        bundle: true,
-        format: 'iife',
-        minify: production,
-        sourcemap: !production,
-        sourcesContent: false,
-        platform: 'browser',
-        outfile: 'dist/webview.js',
-        logLevel: 'silent',
-        plugins: [esbuildProblemMatcherPlugin, copyCssPlugin],
-    });
+// package.json has "type": "module": the CommonJS bundles VS Code loads need
+// the .cjs extension
+/** @type {import('esbuild').BuildOptions} */
+const extensionOptions = {
+  ...sharedOptions,
+  entryPoints: ["src/extension.ts"],
+  format: "cjs",
+  platform: "node",
+  outfile: "dist/extension.cjs",
+  external: ["vscode"],
+  plugins: [esbuildProblemMatcherPlugin],
+};
 
-    if (watch) {
-        await Promise.all([extensionCtx.watch(), webviewCtx.watch()]);
-    } else {
-        await Promise.all([extensionCtx.rebuild(), webviewCtx.rebuild()]);
-        await extensionCtx.dispose();
-        await webviewCtx.dispose();
-    }
+/** @type {import('esbuild').BuildOptions} */
+const webviewOptions = {
+  ...sharedOptions,
+  entryPoints: ["src/webview/main.ts"],
+  format: "iife",
+  platform: "browser",
+  outfile: "dist/webview.js",
+  plugins: [esbuildProblemMatcherPlugin, copyCssPlugin],
+};
+
+// run by vscode-test inside the extension host, which provides mocha
+/** @type {import('esbuild').BuildOptions} */
+const integrationTestsOptions = {
+  ...sharedOptions,
+  entryPoints: fs
+    .readdirSync(integrationTestsDir)
+    .filter((file) => file.endsWith(".ts"))
+    .map((file) => path.join(integrationTestsDir, file)),
+  format: "cjs",
+  platform: "node",
+  outdir: "out/integration",
+  outExtension: { ".js": ".cjs" },
+  external: ["vscode"],
+  plugins: [esbuildProblemMatcherPlugin],
+};
+
+// a development build leaves source maps behind, which a production build
+// would otherwise ship in the .vsix
+fs.rmSync(path.join(rootDir, "dist"), { recursive: true, force: true });
+
+const contexts = await Promise.all(
+  [
+    extensionOptions,
+    webviewOptions,
+    ...(integrationTests ? [integrationTestsOptions] : []),
+  ].map((options) => esbuild.context(options)),
+);
+
+if (watch) {
+  await Promise.all(contexts.map((context) => context.watch()));
+} else {
+  await Promise.all(contexts.map((context) => context.rebuild()));
+  await Promise.all(contexts.map((context) => context.dispose()));
 }
-
-main().catch((e) => {
-    console.error(e);
-    process.exit(1);
-});

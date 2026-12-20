@@ -17,8 +17,17 @@
  * coordinate system was the absolute start of the line's raw text, i.e.
  * `line.from` here.
  */
-import { EditorSelection, type EditorState, type StateCommand } from '@codemirror/state';
-import { applyLinePrefix, getLineType, stripLinePrefix, type LineTypeDefinition } from '../../../shared/lineTypes';
+import {
+  EditorSelection,
+  type EditorState,
+  type StateCommand,
+} from "@codemirror/state";
+import {
+  type LineTypeDefinition,
+  applyLinePrefix,
+  getLineType,
+  stripLinePrefix,
+} from "../../../shared/lineTypes.ts";
 
 /** "What line type is at the cursor?" query, for the line-type toolbar's
  *  active-button state (old `updateLineTypeToolbarState`). Deliberately the
@@ -27,7 +36,7 @@ import { applyLinePrefix, getLineType, stripLinePrefix, type LineTypeDefinition 
  *  header: it has 561 lines of existing tests and can classify an empty
  *  `> ` line the way the toolbar needs, which a tree query could not. */
 export function getLineTypeAtCursor(state: EditorState): LineTypeDefinition {
-    return getLineType(state.doc.lineAt(state.selection.main.head).text);
+  return getLineType(state.doc.lineAt(state.selection.main.head).text);
 }
 
 /** Set each cursor's line to `type` (paragraph/h1-h6/hr/ul/ol/task/quote/code).
@@ -40,30 +49,30 @@ export function getLineTypeAtCursor(state: EditorState): LineTypeDefinition {
  *  its head is on, as before. Two cursors on the same line rewrite it once and
  *  then collapse into one, since both land at `line.from`. */
 export function setLineType(type: string): StateCommand {
-    return ({ state, dispatch }) => {
-        const rewritten = new Set<number>();
+  return ({ state, dispatch }) => {
+    const rewritten = new Set<number>();
 
-        const transaction = state.changeByRange((range) => {
-            const line = state.doc.lineAt(range.head);
-            if (rewritten.has(line.from)) {
-                return { range: EditorSelection.cursor(line.from) };
-            }
-            const newText = applyLinePrefix(stripLinePrefix(line.text), type);
-            if (newText === line.text) {
-                return { range };
-            }
-            rewritten.add(line.from);
-            return {
-                changes: { from: line.from, to: line.to, insert: newText },
-                range: EditorSelection.cursor(line.from),
-            };
-        });
+    const transaction = state.changeByRange((range) => {
+      const line = state.doc.lineAt(range.head);
+      if (rewritten.has(line.from)) {
+        return { range: EditorSelection.cursor(line.from) };
+      }
+      const newText = applyLinePrefix(stripLinePrefix(line.text), type);
+      if (newText === line.text) {
+        return { range };
+      }
+      rewritten.add(line.from);
+      return {
+        changes: { from: line.from, to: line.to, insert: newText },
+        range: EditorSelection.cursor(line.from),
+      };
+    });
 
-        if (rewritten.size === 0) {
-            return false;
-        }
+    if (rewritten.size === 0) {
+      return false;
+    }
 
-        dispatch(state.update(transaction, { scrollIntoView: true }));
-        return true;
-    };
+    dispatch(state.update(transaction, { scrollIntoView: true }));
+    return true;
+  };
 }

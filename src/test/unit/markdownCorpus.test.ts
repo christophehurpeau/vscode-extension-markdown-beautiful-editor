@@ -1,5 +1,6 @@
-import * as assert from 'assert';
-import { markdownCorpus } from '../fixtures/markdown-corpus';
+import * as assert from "node:assert";
+import { describe, it } from "vitest";
+import { markdownCorpus } from "../fixtures/markdown-corpus.ts";
 
 /**
  * Sanity checks on the parity corpus itself (src/test/fixtures/markdown-corpus.ts):
@@ -13,13 +14,16 @@ import { markdownCorpus } from '../fixtures/markdown-corpus';
  * in the corpus somewhere — belongs to whoever brings the decoration table
  * to full parity (WP-H), reusing this same corpus rather than a new one.
  */
-describe('markdown-corpus', () => {
-    it('has at least 60 named entries', () => {
-        assert.ok(markdownCorpus.length >= 60, `expected >= 60 entries, got ${markdownCorpus.length}`);
-    });
+describe("markdown-corpus", () => {
+  it("has at least 60 named entries", () => {
+    assert.ok(
+      markdownCorpus.length >= 60,
+      `expected >= 60 entries, got ${markdownCorpus.length}`,
+    );
+  });
 
-    it('has unique entry names', () => {
-        const names = markdownCorpus.map((e) => e.name);
-        assert.strictEqual(new Set(names).size, names.length);
-    });
+  it("has unique entry names", () => {
+    const names = markdownCorpus.map((e) => e.name);
+    assert.strictEqual(new Set(names).size, names.length);
+  });
 });
