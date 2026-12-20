@@ -101,6 +101,13 @@ const integrationTestsOptions = {
 // a development build leaves source maps behind, which a production build
 // would otherwise ship in the .vsix
 fs.rmSync(path.join(rootDir, "dist"), { recursive: true, force: true });
+// vscode-test runs every bundle it finds: one left by a removed test would run
+if (integrationTests) {
+  fs.rmSync(path.join(rootDir, integrationTestsOptions.outdir), {
+    recursive: true,
+    force: true,
+  });
+}
 
 const contexts = await Promise.all(
   [
