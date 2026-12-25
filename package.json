@@ -74,13 +74,13 @@
     "diff": "8.0.4"
   },
   "devDependencies": {
-    "@pob/eslint-config": "68.10.0",
-    "@pob/root": "29.5.0",
+    "@pob/eslint-config": "68.11.0",
+    "@pob/root": "29.7.0",
     "@types/diff": "8.0.0",
     "@types/mocha": "10.0.10",
     "@types/node": "24.19.4",
     "@types/vscode": "1.105.0",
-    "@typescript/native": "npm:typescript@7.0.2",
+    "@typescript/native": "npm:typescript@7.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "@vscode/test-cli": "0.0.16",
     "@vscode/test-electron": "3.1.0",
@@ -89,9 +89,9 @@
     "eslint": "10.17.0",
     "ovsx": "1.5.0",
     "playwright": "1.65.2",
-    "tsrs": "7.1.0-rc.5",
+    "tsrs": "7.1.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vite": "8.4.4",
+    "vite": "8.4.5",
     "vitest": "5.1.2"
   },
   "commitlint": {
