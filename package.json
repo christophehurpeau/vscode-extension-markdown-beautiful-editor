@@ -75,9 +75,9 @@
     "diff": "8.0.4"
   },
   "devDependencies": {
-    "@pob/eslint-config": "69.2.0",
-    "@pob/root": "31.1.0",
-    "@reviewtools/cli": "0.3.0",
+    "@pob/eslint-config": "69.3.0",
+    "@pob/root": "31.4.0",
+    "@reviewtools/cli": "0.4.0",
     "@types/diff": "8.0.0",
     "@types/mocha": "10.0.10",
     "@types/node": "24.19.4",
@@ -90,7 +90,7 @@
     "eslint": "10.17.0",
     "ovsx": "1.5.0",
     "playwright": "1.66.1",
-    "pnpm-dedup": "3.1.1",
+    "pnpm-dedup": "4.0.0",
     "tsrs": "7.1.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "8.4.6",
