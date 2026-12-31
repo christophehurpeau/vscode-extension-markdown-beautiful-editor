@@ -77,7 +77,7 @@
   "devDependencies": {
     "@pob/eslint-config": "69.3.0",
     "@pob/root": "31.4.0",
-    "@reviewtools/cli": "0.4.0",
+    "@reviewtools/cli": "0.4.1",
     "@types/diff": "8.0.0",
     "@types/mocha": "10.0.10",
     "@types/node": "24.19.4",
