@@ -100,13 +100,11 @@ export function updateToc(headings: TocHeading[]): void {
  * `[label](url)` links to their label.
  */
 export function stripInlineMarkdown(text: string): string {
-  return (
-    text
-      // links: [label](url) -> label
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-      // bold/italic/strikethrough markers and inline code backticks
-      .replace(/(\*\*|__|[*_`]|~~)/g, "")
-  );
+  return text
+    // links: [label](url) -> label
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    // bold/italic/strikethrough markers and inline code backticks
+    .replace(/(\*\*|__|[*_`]|~~)/g, "");
 }
 
 /**
@@ -117,14 +115,12 @@ export function stripInlineMarkdown(text: string): string {
  * Pure (no DOM) so it can be unit-tested directly.
  */
 export function slugify(text: string): string {
-  return (
-    stripInlineMarkdown(text)
-      .trim()
-      .toLowerCase()
-      // remove anything that isn't a word char (incl. unicode letters), space or hyphen
-      .replace(/[^\p{L}\p{N} -]/gu, "")
-      .replace(/\s+/g, "-")
-  );
+  return stripInlineMarkdown(text)
+    .trim()
+    .toLowerCase()
+    // remove anything that isn't a word char (incl. unicode letters), space or hyphen
+    .replace(/[^\p{L}\p{N} -]/gu, "")
+    .replace(/\s+/g, "-");
 }
 
 /**
